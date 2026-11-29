@@ -75,7 +75,7 @@ A design starts from these. A departure is allowed and is stated with its reason
 
 | Id | Title | Status |
 |---|---|---|
-| [ADR-HEX-0001](docs/adr/ADR-HEX-0001.md) | The Hexide pattern and its vocabulary | Proposed |
-| [ADR-HEX-0002](docs/adr/ADR-HEX-0002.md) | Named layers, the dependency rule and flat layers | Proposed |
+| [ADR-HEX-0001](docs/adrs/ADR-HEX-0001.md) | The Hexide pattern and its vocabulary | Proposed |
+| [ADR-HEX-0002](docs/adrs/ADR-HEX-0002.md) | Named layers, the dependency rule and flat layers | Proposed |
 
 Planned: ports, adapters, the composition root and injected effects; errors as values; data over code and configuration; one source of truth; extensible schema over shared stores; the Python binding.
