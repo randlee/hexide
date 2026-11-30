@@ -1,31 +1,34 @@
-# Scripts and formulas these skills need
+# What is still to be written
 
-None of these is written. The skills and agents were written first, from run 1's data and notes (owner, 29 Nov 2026). Until a script exists, the step that names it is done by hand and the result must say so. No placeholder script ships.
+None of this is written. The skills and agents were written first, from run 1's data and notes. Until a piece exists, the step that names it is done by hand and the result must say so. No placeholder ships.
 
-Each row names its consumer; a script with no consumer is not built.
+Each row names its consumer; a piece with no consumer is not built. The cron script and the close hook are each at most 100 lines, checked by a test.
 
-| # | Script | Does | Consumer |
+## To reach a first test
+
+| # | Piece | Does | Consumer |
 |---|---|---|---|
-| X1 | Proof of completion | Runs the bead's commands, takes the worktree commit lock, commits only the bead's module with the bead id, checks the module is clean, writes the commit id on the bead | `hexide-dev`, step 7 |
-| X2 | Plan checks | The checks of `hexide-planning/references/plan-checks.md`, one line per problem, exit 0 only when clean | `hexide-planning`, step 4; `hexide-planner` |
-| X3 | Module map | Path to module, module to layer, module to its check commands and its repository; from the build tool's metadata where there is one and from a config file otherwise | X1, X2, X5, X6, the dispatcher (one agent per module) |
-| X4 | Wave formula | Pours a wave: dev beads holding briefs, the QA beads with edges from the dev beads, the Hexide report bead, edges to the milestone | the planner (wave 1), `hexide-architect` (later waves) |
-| X5 | Request helper | Creates the request bead in the lower module's feature and the requester's follow-up with its edge; refuses a target that is not a lower layer | `hexide-dev`, step 5 |
-| X6 | Final-commit check | Lists dirty paths as "owned by no module" or "inside module X, left by bead Y"; after the architect's calls, verifies the build and a clean worktree | `hexide-architect`, step 6 |
-| X7 | Architect start | Launches `hex-arch-<wave>` with the wave's inputs; on restart, points it at the wave in progress | the planner, the lead |
-| X8 | Build queue | One build or test at a time per worktree | `hexide-dev`, X1 |
+| N1 | `profile.toml`, `policy.toml` | Make Hexide loadable as an atm-bd profile | `atm-bd cron`, `console` |
+| N2 | Cron script | Ready bead: skip if module busy, launch the assignee if not running, assign | the atm-bd cron host |
+| N3 | Task-close hook | Verify bead closed; deny on unread or pending acks; assign next or clear inbox and shut down | `atm task close` |
+| N4 | Launch and stop | Start `dev-<module>-<level>` on a harness and model from the pool; stop it and its session | N2, N3 |
+| N5 | Pool table | Level by harness to model, and the harness ratio | N4 |
+| N6 | Templates | The assignment message and the close messages the loader requires | N2, N3 |
+| N7 | Pour | Dev beads under each module's feature with assignee, edges, the wave's QA and report beads | the planner (wave 1), `hexide-architect` (later waves) |
 
-Finding beads are written with the project's existing finding-bead template; no new script.
+See `atm-bd-profile.md` for the design of N1 to N6.
 
-## Changes these need in what exists (first project)
+## After a first test
 
-- Bead schemas: a dev bead that carries a brief; request, report, QA-wave, decision and milestone beads; no sanity bead.
-- The plan config reader requires per-sprint sanity and QA templates today.
-- The plan validator is built on sprint containers; whether a module name can stand as the sprint name is to be checked first.
-- Automatic dispatch must know each ready bead's module.
+| # | Piece | Does | Consumer |
+|---|---|---|---|
+| L1 | Plan checks | The checks of `hexide-planning/references/plan-checks.md` | `hexide-planning`, step 4 |
+| L2 | Request helper | Request bead in the lower module, follow-up bead and edge; refuses a non-lower target | `hexide-dev`, step 5 |
+| L3 | Final-commit check | Dirty paths split by owner; build and clean check after the architect's calls | `hexide-architect`, step 6 |
+| L4 | Build queue | One build or test at a time per worktree | `hexide-dev` |
+| L5 | Architect start | Launch `hex-arch-<wave>`; on restart point it at the wave in progress | the planner, the lead |
 
-## Order to build (proposal)
+## Dropped since the first draft
 
-1. X3, X1, X8: one dev wave from beads.
-2. X4, X5, X6, X7: a complete wave.
-3. X2: planning.
+- A separate proof-of-completion script: the dev's own close steps plus the close hook cover it.
+- A module map file: the module is the bead's feature; its paths and commands are in the bead.

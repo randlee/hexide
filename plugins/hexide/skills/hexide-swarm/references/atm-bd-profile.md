@@ -1,0 +1,113 @@
+# Hexide as an atm-bd profile
+
+Hexide runs on atm-bd as a profile, beside the full orchestration and lite. The `atm-bd` subcommands `queues`, `cron` and `console` must all work for a Hexide phase.
+
+Rules for everything on this page (owner, 30 Nov 2026):
+
+- Simple enough that the lead, the architect and a person understand it.
+- State lives in beads. No file tracks state.
+- No new config files to manage. The software discovers what it can, including the DAG.
+- The cron script and the task-close hook are each at most 100 lines.
+
+## Phase file (decided)
+
+`.atm-bd/phase-<x>.toml`, exactly:
+
+```toml
+profile = "hexide"
+profile_path = ".claude/skills/hexide-swarm/profile.toml"
+lead = "<lead identity>"
+root = "<p>-phase-<x>"
+integration_branch = "integrate/phase-<x>"
+repo = "<owner>/<repo>"
+```
+
+No `[templates]`, no plan file, no wave or module list.
+
+## What is read from beads (decided)
+
+| Question | Answer from |
+|---|---|
+| What is ready | `bd ready` |
+| Is a module busy | a bead in progress under the module's feature (`bd list --parent <feature> --status in_progress`) |
+| Who does a bead | its assignee, set at pour |
+| What order | the edges |
+| Is the phase over | the root bead is closed |
+
+## Agent names (decided)
+
+A dev agent is `dev-<module>-<level>`, where level is `fast`, `normal` or `frontier`. The assignee is set at pour, so a bead can only go to the level it was poured for. To have the same agent do another bead, give that bead the same assignee.
+
+Names carry no wave: waves are separated in time, and every agent is an ATM roster member with an inbox, so the set of names must stay bounded (three per module).
+
+At most one agent works in a module at a time.
+
+Reviewer and architect names: `hex-arch-<wave>` is the owner's; a reviewer name is not decided.
+
+## Agent pool (proposal)
+
+- The level comes from the assignee name.
+- The model comes from one pool table, level by harness. Proposed home: `.atm.toml`, which already declares members, harness and model.
+- The harness is chosen at launch to keep the team balanced across the available harnesses. Default 50/50 Claude and Codex; the ratio is changed when an account is low or out of tokens. The count is of agents running now, not a file.
+- A reviewer takes the opposite harness from the dev whose work it checks.
+
+```toml
+[pool]
+ratio = { claude = 50, codex = 50 }
+[pool.fast]
+claude = "<model>"
+codex = "<model>"
+[pool.normal]
+claude = "<model>"
+codex = "<model>"
+[pool.frontier]
+claude = "<model>"
+codex = "<model>"
+```
+
+## Agent lifetime (decided)
+
+An agent is launched when it has a ready bead and shut down, with its session stopped, as soon as it has none. The architect is launched per wave and shut down at the wave's final commit.
+
+## Cron (decided: written for Hexide, at most 100 lines)
+
+Each tick, for each ready bead:
+
+1. Skip it if its module is busy.
+2. If its assignee has no running agent, pick harness and model from the pool and launch it.
+3. Assign: `atm task assign <assignee> --task-id <bead id>`.
+
+Nothing else. No CI, stack or ordering logic.
+
+## Task-close hook (decided: written for Hexide, at most 100 lines)
+
+On `atm task close` by an agent:
+
+1. **Verify** the bead is closed. If not, reject the close.
+2. **Deny** the close if the agent has unread messages or pending acks. Agents do not ack while busy; the close is where it is enforced.
+3. **Next:** if another bead is ready for this assignee, assign it.
+4. **Otherwise:** clear the agent's inbox (everything in it is now read or acked, so it is clearable), shut the agent down and stop its session.
+
+Before closing its last task, the agent files any issue it knows of as a bead for the architect. There is no separate clean-up task.
+
+State of an agent: launched, assigned, active, closed, then next bead or shutdown.
+
+## Files in the profile
+
+| File | Purpose |
+|---|---|
+| `profile.toml` | names the cron script and the close hook so the atm-bd cron host finds them |
+| cron script | the three steps above |
+| close hook | the four steps above |
+| `policy.toml` | the profile loader requires it; kept near-empty |
+| templates | the assignment message (the brief pointer) and the close messages the loader requires |
+
+None holds state.
+
+## Not verified
+
+- Nothing on this page has been run. The files in the table are not written yet.
+- `atm-bd console` and `cron` route a phase file with `profile` through the profile's cron script, and `queues` reads the root from the phase file (read in `atm-bd-orchestration` at `994b312`); none has been run against a Hexide phase.
+- Whether a hook may itself run `bd`, `atm task assign` and the shutdown within its time limit. Lite's hooks only return a close action and declare a 2.5 second limit.
+- The launch and stop sequence (roster member, pane, harness command).
+- The profile loader reads five fixed close templates and a closed set of stage names; whether Hexide can live inside those or needs them opened.

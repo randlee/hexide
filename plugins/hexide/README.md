@@ -12,7 +12,7 @@ Two skills and five agents for planning and building a phase that way, from bead
 | Agent | Does |
 |---|---|
 | `hexide-architect` | Named teammate `hex-arch-<wave>`; owns one wave |
-| `hexide-dev` | One dev bead in one module; closes on the proof of completion |
+| `hexide-dev` | Runs as `dev-<module>-<level>`; one dev bead at a time in one module; commits with the bead id |
 | `hexide-reviewer` | Read-only review of one scope; findings as beads |
 | `hexide-planner` | Applies one fix list to one module's plan |
 | `hexide-simplify` | After mvp-done, proposes removals for one module |
@@ -20,7 +20,7 @@ Two skills and five agents for planning and building a phase that way, from bead
 ## Status: 0.1.0
 
 - Written from the first run, done by hand on 29 Nov 2026 (`skills/hexide-swarm/references/run-1.md`), and the owner's statements of that day.
-- Skills and agents only. The scripts they name are specified and **not written** (`skills/hexide-swarm/references/scripts-needed.md`). No installer.
+- Skills and agents only. Hexide runs on atm-bd as a profile (`skills/hexide-swarm/references/atm-bd-profile.md`); the profile, its cron script and close hook, and the other pieces are specified and **not written** (`skills/hexide-swarm/references/scripts-needed.md`). No installer.
 - Nothing here has been run as written. Wave 0 was run once by hand; wave 1 onward, bead-driven dispatch and the planning loop have not been run.
 - References mark each rule as the owner's, existing convention, or proposal.
 

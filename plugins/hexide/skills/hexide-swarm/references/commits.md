@@ -10,17 +10,16 @@
 
 A worktree has one index and one index lock. Two agents committing at once can fail on the lock, and a plain commit takes whatever is staged, including another agent's files.
 
-## The dev commit (proposal, not yet built)
+## The dev commit (proposal, not yet run)
 
-The proof of completion makes the commit, the same way for every agent:
+The dev agent makes it, as a step of its bead:
 
-1. Run the bead's commands for the bead's module.
-2. Take the worktree's commit lock, so one commit runs at a time.
-3. Stage and commit only paths inside the bead's module (`git commit --only -- <module path>`), which ignores anything another agent has staged.
-4. Message: first line `<bead id>: <bead title>`; trailer `Bead: <bead id>`; the command results.
-5. Check the module's paths are clean, release the lock, write the commit id on the bead.
+1. Run the bead's commands for the bead's module. All pass.
+2. Commit only paths inside the module (`git commit --only -- <module path>`), which ignores anything another agent has staged. If the index lock is held, wait and retry.
+3. Message: first line `<bead id>: <bead title>`; trailer `Bead: <bead id>`.
+4. Close the bead with the commit id, then close the ATM task. The close hook verifies the bead is closed (`atm-bd-profile.md`).
 
-One agent per module means no two agents commit the same path. An edit outside the agent's module cannot be committed this way; it becomes a leftover.
+One agent per module at a time means no two agents commit the same path. An edit outside the agent's module is never committed by it; it becomes a leftover.
 
 ## The architect's final commit (proposal, not yet built)
 
@@ -37,4 +36,4 @@ Then the commit, with the wave id, and the worktree status prints nothing. Inter
 
 ## Builds
 
-Agents building at once contend for the build directory. Builds and tests go through one queue per worktree. Giving an agent its own worktree or build directory also works and costs more processor time and disk.
+Agents building at once contend for the build directory. Builds and tests are coordinated: one at a time per worktree. Giving an agent its own worktree or build directory also works and costs more processor time and disk.

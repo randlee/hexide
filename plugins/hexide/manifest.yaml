@@ -25,6 +25,7 @@ artifacts:
     - skills/hexide-planning/references/start-and-transition.md
     - skills/hexide-swarm/SKILL.md
     - skills/hexide-swarm/references/installation-and-troubleshooting.md
+    - skills/hexide-swarm/references/atm-bd-profile.md
     - skills/hexide-swarm/references/dev-bead.md
     - skills/hexide-swarm/references/commits.md
     - skills/hexide-swarm/references/requests.md

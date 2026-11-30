@@ -15,7 +15,7 @@ The wave-0 (scratch) build is written beside planning, on the integration branch
 5. The planner pours the wave-1 formula: the wave's dev beads, one module per bead, with their edges, and the wave's QA and report beads.
 6. The planner launches the first architect, `hex-arch-1`, with the start script.
 
-After step 6, `bd ready` returns work and one dev agent is launched per ready bead, at most one per module.
+After step 6, `bd ready` returns work and the cron launches and assigns each ready bead's assignee, at most one agent per module.
 
 ## Record updates after the transition
 
@@ -23,8 +23,8 @@ A record change found during the swarm merges to the trunk first, then is cherry
 
 ## What the tools read on the trunk
 
-The plan config, the plan file, the intent, the anchors, and the integration branch. Nothing else from planning lands on the trunk.
+The phase file (`.atm-bd/phase-<x>.toml`, naming the Hexide profile), the intent, the anchors, the records, and the integration branch. The plan itself is in beads. Nothing else from planning lands on the trunk.
 
 ## Status
 
-Steps 5 and 6 need the wave formula and the architect start script, which are **not written yet** (`../../hexide-swarm/references/scripts-needed.md`).
+Steps 5 and 6 need the pour and the architect start, and dispatch needs the Hexide atm-bd profile; all are **not written yet** (`../../hexide-swarm/references/scripts-needed.md`).

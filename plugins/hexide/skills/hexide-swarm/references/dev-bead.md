@@ -15,7 +15,8 @@ This is what the bead itself must state:
 | Part | Content |
 |---|---|
 | Worktree | the wave's worktree path and the commit the wave was cut from |
-| Module | its name; the paths the agent may edit; everything else is read-only |
+| Module | its name; the paths the agent may edit; everything else is read-only. The bead is a child of the module's feature |
+| Assignee | `dev-<module>-<level>`, set at pour; the level picks the model |
 | Instruction | the owner's words that caused the work, quoted, with their time |
 | Records | the requirement and decision ids the work serves; the anchors it must pass |
 | Tasks | numbered; each one checkable |

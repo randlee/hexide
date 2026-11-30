@@ -45,7 +45,7 @@ If a CLI is missing or not on PATH: **read `references/installation-and-troubles
 |---|---|---|
 | Lead | the team's lead | the phase; dispatches from `bd ready`, lands the stack |
 | Architect | `hexide-architect`, named `hex-arch-<wave>` | one wave; started by script, restarts from the wave in progress |
-| Dev | `hexide-dev`, one per ready dev bead, at most one per module | one bead |
+| Dev | `hexide-dev`, running as `dev-<module>-<level>` (level: `fast`, `normal`, `frontier`), at most one per module | from its first ready bead until it has none; then shut down |
 | Hexide reviewer | `hexide-reviewer`, one per active vertical slice | one review |
 | QA | the project's QA teammate and its reviewers | the wave's QA beads |
 | Oversight | the agent that speaks with the owner | the phase; receives escalated decisions |
@@ -56,7 +56,7 @@ No single agent is in charge across waves. The architect with the big picture re
 
 1. **Pour.** The wave's beads exist before work starts: dev beads (one module each, each holding a brief: `references/dev-bead.md`), edges between modules, the Hexide report bead, and the QA beads with edges from the dev beads.
 2. **Worktree.** One worktree per wave, a new layer on top of the stack; a matching worktree in each other repository the wave touches.
-3. **Dev.** For every bead `bd ready` returns, launch one `hexide-dev`, at most one per module, all modules at once. Each closes on the proof of completion, which commits its module with the bead id (`references/commits.md`). A missing item in a lower module is requested, never edited (`references/requests.md`).
+3. **Dev.** The cron assigns every ready bead to its assignee, set at pour, launching that agent if it is not running; at most one agent per module, all modules at once (`references/atm-bd-profile.md`). Each agent commits its module with the bead id, closes the bead, then closes its task (`references/commits.md`). The close is denied while the bead is open or the agent has unread messages or pending acks. A missing item in a lower module is requested, never edited (`references/requests.md`).
 4. **Hexide review.** Every wave: one reviewer per active vertical slice, scoped to the boundaries under development; a cross-cutting reviewer when the wave changes a dependency edge or a public port, or when a larger scope is assigned. Reports are beads.
 5. **QA.** Starts when all of the wave's dev is complete. Light in early waves, full at the milestone; the ceremony screen and the blast-radius triage run on every QA's findings (`references/qa-and-review.md`).
 6. **Architect.** Runs beside QA and takes findings as beads while they are filed. Rules on requests, answers or escalates decision beads (`references/decisions.md`), settles leftovers and makes the wave's final commit.
@@ -66,16 +66,16 @@ The phase declares **mvp-done** when all QA fixes are verified. After it: Hexide
 
 ## Sub-Agent Orchestration
 
-Spawn with `run_in_background: true`. Concurrency is one dev per module; reviewers do not build while dev agents are building.
+Dev agents are roster members launched and shut down by the Hexide atm-bd profile, not spawned by a teammate. Reviewers and simplify agents are spawned with `run_in_background: true`. Concurrency is one dev per module; reviewers do not build while dev agents are building.
 
 | When | Agent | Input | Returns |
 |---|---|---|---|
-| a dev bead is ready | `hexide-dev` | the bead id | JSON: status, commit, requests |
+| a dev bead is ready (by cron) | `hexide-dev` as `dev-<module>-<level>` | the bead id as ATM task id | close report JSON: status, commit, requests, issues |
 | every wave | `hexide-reviewer` | worktree, scope, report bead | JSON: finding beads, counts |
 | after mvp-done | `hexide-simplify` | worktree, one module, report bead | JSON: proposal beads, lines removable |
 | a leftover needs a fix | `hexide-dev` | a fix bead in that module | JSON: status, commit |
 
-Builds and tests are coordinated across agents: one build queue per worktree. An agent may be given its own worktree instead, at the cost of more processor time.
+Builds and tests are coordinated across agents: one at a time per worktree. An agent may be given its own worktree instead, at the cost of more processor time.
 
 ## Structured Status Contract
 
@@ -86,9 +86,10 @@ At the end of each wave the architect sends the lead a message containing the fe
 - Record updates merge to the trunk, then are cherry-picked to the top of the stack. Never edit a record on a wave branch.
 - No undocumented feature: a public item or behaviour no record states is a finding.
 - Tests are written to satisfy requirements. QA flags code without tests. Nothing in this process asks for more tests.
-- No per-task QA and no separate sanity agent: the proof of completion is the evidence a bead closes on.
+- No per-task QA and no separate sanity agent: the commit with the bead id and the close hook's checks are the evidence a bead closes on.
+- State lives in beads. No file tracks state.
 - Do not ask the owner questions during a wave. Decisions are beads.
 
 ## Status
 
-The proof of completion, the request helper, the build queue, the final-commit check, the wave formula and the architect start script are specified in `references/` and are **not written yet**: see `references/scripts-needed.md`. Wave 0 has been run once, by hand (`references/run-1.md`). Wave 1 onward has not been run.
+The Hexide atm-bd profile (its cron script and close hook, each at most 100 lines), the launch and stop step, the pool table, the pour and the later helpers are specified in `references/` and are **not written yet**: see `references/scripts-needed.md`. Wave 0 has been run once, by hand (`references/run-1.md`). Wave 1 onward has not been run.

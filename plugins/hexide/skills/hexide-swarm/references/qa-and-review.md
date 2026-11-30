@@ -4,7 +4,7 @@ All rows are the owner's statements of 29 Nov 2026 unless marked proposal.
 
 | Topic | Rule |
 |---|---|
-| Proof of completion | A function the dev agent calls. Its result is the evidence the bead closes on. Not a bead and not a separate agent |
+| Proof of completion | The dev's own closing steps (commands pass, commit with the bead id, bead closed) checked by the task-close hook. Not a bead and not a separate agent |
 | QA per task | None |
 | When QA starts | When all of the wave's dev is complete. QA beads are poured with the wave, with edges from the dev beads, so `bd ready` starts them |
 | Light QA (early waves) | Lint results, test results, and whether each agent completed its assigned task |
