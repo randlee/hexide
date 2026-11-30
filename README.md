@@ -57,6 +57,9 @@ A design starts from these. A departure is allowed and is stated with its reason
 14. One concurrency and cancellation model.
 15. Secrets are never logged and are bound to the destination they were configured for.
 16. Extensible schema over shared stores: writes and reads are separate ports; each owner's tables carry their own schema version; a store may be shared and extended by several owners.
+17. Abstraction is earned. *(Proposed, 30 Nov 2026.)* A trait or wrapper is introduced when two or more implementations exist and the callers benefit; an effect's production adapter and its test double count as two. A library is not wrapped in an abstraction of our own: where an imported crate already provides the abstraction, use it. A case that is not clear is a recorded decision.
+18. Private by default, boundary where it matters. *(Proposed, 30 Nov 2026.)* Everything is internal unless a named consumer outside needs it. Visibility and the boundary check are two different tools: a private item cannot be used; a boundary rule says a visible item must not be used by the modules it names. Each module states its allowed dependents, and the boundary check is mandatory wherever an item has to be public for one consumer and must stay closed to the rest.
+19. No flaky tests. *(Proposed, 30 Nov 2026.)* A test's result depends only on the code and the inputs the test declares: no real time, sleeps, network, ambient environment, shared paths, unbounded waits or scheduling order. Patterns for sync and async code: [deterministic tests](docs/guidelines/deterministic-tests.md).
 
 ## Checks on every plan
 
@@ -77,5 +80,7 @@ A design starts from these. A departure is allowed and is stated with its reason
 |---|---|---|
 | [ADR-HEX-0001](docs/adrs/ADR-HEX-0001.md) | The Hexide pattern and its vocabulary | Proposed |
 | [ADR-HEX-0002](docs/adrs/ADR-HEX-0002.md) | Named layers, the dependency rule and flat layers | Proposed |
+
+Guidelines: [deterministic tests](docs/guidelines/deterministic-tests.md) (Proposed).
 
 Planned: ports, adapters, the composition root and injected effects; errors as values; data over code and configuration; one source of truth; extensible schema over shared stores; the Python binding.
