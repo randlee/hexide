@@ -39,7 +39,7 @@ No `[templates]`, no plan file, no wave or module list.
 A dev agent is named `<level>-<short>-<prefix>`: the level, the module's short name, and the project's bead prefix for uniqueness on the host. The owner's example: `f-types-agt` is the fast agent for module `sc-agent-types` in the project whose beads are `agt-`.
 
 - Every module has a short name (`sc-agent-types` is `types`). Where the short name is recorded is not decided; proposal: on the module's feature bead, so it is read from beads like everything else.
-- Level is `fast`, `normal` or `frontier`. `f` is fast; the letters for the other two are not decided (fast and frontier share an initial).
+- Level is the bead's difficulty, the vocabulary atm-bd already uses: `fast`, `normal`, `hard`. In a name it is one letter: `f`, `n`, `h`.
 - The assignee is set at pour, so a bead can only go to the level it was poured for. To have the same agent do another bead, give that bead the same assignee.
 - Names carry no wave: waves are separated in time, and every agent is an ATM roster member with an inbox, so the set of names must stay bounded (three per module).
 - Names must be unique on the host, and an agent must be findable from its name: the mapping from name to window and pane is part of the launch step. More than four agents in a window is awkward.
@@ -48,26 +48,24 @@ At most one agent works in a module at a time.
 
 Reviewer and architect names: `hex-arch-<wave>` is the owner's; a reviewer name is not decided.
 
-## Agent pool (proposal)
+## Agent pool
 
-- The level comes from the assignee name.
-- The model comes from one pool table, level by harness. Proposed home: `.atm.toml`, which already declares members, harness and model.
-- The harness is chosen at launch to keep the team balanced across the available harnesses. Default 50/50 Claude and Codex; the ratio is changed when an account is low or out of tokens. The count is of agents running now, not a file.
+The difficulty-to-model table already exists in atm-bd and is the source of truth; Hexide adds no table of its own:
+
+`plugins/atm-bd-orchestration/skills/atm-beads/scripts/plan_contract.py` in `randlee/atm-bd-orchestration`, `DIFFICULTY_MODELS` (read at `994b312`):
+
+| Difficulty | Model classes |
+|---|---|
+| `hard` | fable, opus, astra |
+| `normal` | terra, opus, sonnet |
+| `fast` | luna, haiku |
+
+A roster member's `model` string matches a class when it contains the class name (`model_matches` in the same file). `difficulty_tiers` allows the difficulty and the one tier above it.
+
+Still proposal:
+
+- The harness is chosen at launch to keep the team balanced across the available harnesses. Default 50/50 Claude and Codex (owner); the ratio is changed when an account is low or out of tokens. Where the ratio is set is not decided. The count is of agents running now, not a file.
 - A reviewer takes the opposite harness from the dev whose work it checks.
-
-```toml
-[pool]
-ratio = { claude = 50, codex = 50 }
-[pool.fast]
-claude = "<model>"
-codex = "<model>"
-[pool.normal]
-claude = "<model>"
-codex = "<model>"
-[pool.frontier]
-claude = "<model>"
-codex = "<model>"
-```
 
 ## Agent lifetime (decided)
 

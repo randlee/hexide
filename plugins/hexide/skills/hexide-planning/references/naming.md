@@ -22,7 +22,7 @@ Status column: **existing** = already the convention in the first project that r
 | Wave-0 (scratch) branch | `scratch/phase-<x>`, the first layer of the stack on the integration branch | as run |
 | A wave's branch / worktree | `scratch/phase-<x>-<wave>`, one worktree per wave; a matching worktree in each other repository the wave touches | owner (one per wave); as run (the name) |
 | Wave architect | teammate name `hex-arch-<wave>` | owner |
-| Dev agent, and a dev bead's assignee set at pour | `<level>-<short>-<prefix>`, for example `f-types-agt` (fast, module `sc-agent-types`, prefix `agt`); no wave in the name | owner |
+| Dev agent, and a dev bead's assignee set at pour | `<level>-<short>-<prefix>`, for example `f-types-agt` (fast, module `sc-agent-types`, prefix `agt`); level letter `f`, `n` or `h`; no wave in the name | owner |
 | Module short name | one per module (`sc-agent-types` is `types`) | owner; where it is recorded is open |
 | ATM task id | the bead id | existing |
 | Dev commit | first line `<bead id>: <bead title>`, trailer `Bead: <bead id>` | proposal |

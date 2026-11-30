@@ -45,7 +45,7 @@ If a CLI is missing or not on PATH: **read `references/installation-and-troubles
 |---|---|---|
 | Lead | the team's lead | the phase; dispatches from `bd ready`, lands the stack |
 | Architect | `hexide-architect`, named `hex-arch-<wave>` | one wave; started by script, restarts from the wave in progress |
-| Dev | `hexide-dev`, running as `<level>-<short>-<prefix>` (level: `fast`, `normal`, `frontier`), at most one per module | from its first ready bead until it has none; then shut down |
+| Dev | `hexide-dev`, running as `<level>-<short>-<prefix>` (level: `f` fast, `n` normal, `h` hard), at most one per module | from its first ready bead until it has none; then shut down |
 | Hexide reviewer | `hexide-reviewer`, one per active vertical slice | one review |
 | QA | the project's QA teammate and its reviewers | the wave's QA beads |
 | Oversight | the agent that speaks with the owner | the phase; receives escalated decisions |
