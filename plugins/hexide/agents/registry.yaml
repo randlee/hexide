@@ -1,0 +1,29 @@
+# Paths are relative to the plugin root.
+agents:
+  hexide-architect:
+    version: 0.1.0
+    path: agents/hexide-architect.md
+  hexide-reviewer:
+    version: 0.1.0
+    path: agents/hexide-reviewer.md
+  hexide-planner:
+    version: 0.1.0
+    path: agents/hexide-planner.md
+  hexide-dev:
+    version: 0.1.0
+    path: agents/hexide-dev.md
+  hexide-simplify:
+    version: 0.1.0
+    path: agents/hexide-simplify.md
+
+skills:
+  hexide-planning:
+    depends_on:
+      hexide-planner: "0.x"
+      hexide-reviewer: "0.x"
+  hexide-swarm:
+    depends_on:
+      hexide-architect: "0.x"
+      hexide-dev: "0.x"
+      hexide-reviewer: "0.x"
+      hexide-simplify: "0.x"

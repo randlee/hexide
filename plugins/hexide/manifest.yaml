@@ -1,0 +1,51 @@
+name: hexide
+version: 0.1.0
+description: >
+  Plan and build a phase the Hexide way: hexide-planning writes the plan
+  (anchors, records, modules, one feature of beads per module) until
+  mechanical checks pass, and hexide-swarm builds it in waves with one dev
+  agent per module on a shared worktree, a per-wave architect, a Hexide
+  review every wave and QA scheduled with the wave.
+author: randlee
+license: MIT
+tags:
+  - hexide
+  - architecture
+  - planning
+  - beads
+  - swarm
+  - qa
+
+artifacts:
+  skills:
+    - skills/hexide-planning/SKILL.md
+    - skills/hexide-planning/references/installation-and-troubleshooting.md
+    - skills/hexide-planning/references/naming.md
+    - skills/hexide-planning/references/plan-checks.md
+    - skills/hexide-planning/references/start-and-transition.md
+    - skills/hexide-swarm/SKILL.md
+    - skills/hexide-swarm/references/installation-and-troubleshooting.md
+    - skills/hexide-swarm/references/dev-bead.md
+    - skills/hexide-swarm/references/commits.md
+    - skills/hexide-swarm/references/requests.md
+    - skills/hexide-swarm/references/qa-and-review.md
+    - skills/hexide-swarm/references/decisions.md
+    - skills/hexide-swarm/references/run-1.md
+    - skills/hexide-swarm/references/scripts-needed.md
+  agents:
+    - agents/registry.yaml
+    - agents/hexide-architect.md
+    - agents/hexide-reviewer.md
+    - agents/hexide-planner.md
+    - agents/hexide-dev.md
+    - agents/hexide-simplify.md
+
+# Runtime requirements. Each skill's Step 1 verifies the ones it uses.
+requires:
+  cli:
+    - name: bd
+      minimum_version: 1.3.0
+    - name: git
+    - name: gh
+    - name: atm
+    - name: sc-compose

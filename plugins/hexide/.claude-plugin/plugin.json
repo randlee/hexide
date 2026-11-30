@@ -1,0 +1,17 @@
+{
+  "name": "hexide",
+  "description": "Plan and build to the Hexide architecture from beads: hexide-planning (anchors, records, crates and feature-per-crate beads, with mechanical plan checks) and hexide-swarm (one agent per crate from bd ready, proof of completion, QA in waves, a Hexide review every wave and a fresh architect per wave), plus the agents they name.",
+  "version": "0.1.0",
+  "author": {
+    "name": "randlee"
+  },
+  "license": "MIT",
+  "keywords": [
+    "hexide",
+    "architecture",
+    "beads",
+    "planning",
+    "swarm",
+    "gh-stack"
+  ]
+}
