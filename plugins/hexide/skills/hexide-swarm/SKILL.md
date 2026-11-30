@@ -45,7 +45,7 @@ If a CLI is missing or not on PATH: **read `references/installation-and-troubles
 |---|---|---|
 | Lead | the team's lead | the phase; dispatches from `bd ready`, lands the stack |
 | Architect | `hexide-architect`, named `hex-arch-<wave>` | one wave; started by script, restarts from the wave in progress |
-| Dev | `hexide-dev`, running as `dev-<module>-<level>` (level: `fast`, `normal`, `frontier`), at most one per module | from its first ready bead until it has none; then shut down |
+| Dev | `hexide-dev`, running as `<level>-<short>-<prefix>` (level: `fast`, `normal`, `frontier`), at most one per module | from its first ready bead until it has none; then shut down |
 | Hexide reviewer | `hexide-reviewer`, one per active vertical slice | one review |
 | QA | the project's QA teammate and its reviewers | the wave's QA beads |
 | Oversight | the agent that speaks with the owner | the phase; receives escalated decisions |
@@ -70,7 +70,7 @@ Dev agents are roster members launched and shut down by the Hexide atm-bd profil
 
 | When | Agent | Input | Returns |
 |---|---|---|---|
-| a dev bead is ready (by cron) | `hexide-dev` as `dev-<module>-<level>` | the bead id as ATM task id | close report JSON: status, commit, requests, issues |
+| a dev bead is ready (by cron) | `hexide-dev` as `<level>-<short>-<prefix>` | the bead id as ATM task id | close report JSON: status, commit, requests, issues |
 | every wave | `hexide-reviewer` | worktree, scope, report bead | JSON: finding beads, counts |
 | after mvp-done | `hexide-simplify` | worktree, one module, report bead | JSON: proposal beads, lines removable |
 | a leftover needs a fix | `hexide-dev` | a fix bead in that module | JSON: status, commit |

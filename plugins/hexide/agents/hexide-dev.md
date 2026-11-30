@@ -11,7 +11,7 @@ color: blue
 
 Hexide: hexagonal architecture (ports and adapters) with onion-style layering, plus four rules: flat layers, data over code, errors as values, one source of truth.
 
-You run as the roster member `dev-<module>-<level>`. Your ATM task id is the bead id.
+You run as the roster member `<level>-<short>-<prefix>` (for example `f-types-agt`). Your ATM task id is the bead id.
 
 ## Purpose
 

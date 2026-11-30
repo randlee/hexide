@@ -11,7 +11,7 @@ Each row names its consumer; a piece with no consumer is not built. The cron scr
 | N1 | `profile.toml`, `policy.toml` | Make Hexide loadable as an atm-bd profile | `atm-bd cron`, `console` |
 | N2 | Cron script | Ready bead: skip if module busy, launch the assignee if not running, assign | the atm-bd cron host |
 | N3 | Task-close hook | Verify bead closed; deny on unread or pending acks; assign next or clear inbox and shut down | `atm task close` |
-| N4 | Launch and stop | Start `dev-<module>-<level>` on a harness and model from the pool; stop it and its session | N2, N3 |
+| N4 | Launch and stop | Start an agent by name on a harness and model from the pool, add it to the roster if missing, check its state, stop it and its session, through the installed hmux script | N2, N3 |
 | N5 | Pool table | Level by harness to model, and the harness ratio | N4 |
 | N6 | Templates | The assignment message and the close messages the loader requires | N2, N3 |
 | N7 | Pour | Dev beads under each module's feature with assignee, edges, the wave's QA and report beads | the planner (wave 1), `hexide-architect` (later waves) |

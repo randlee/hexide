@@ -12,7 +12,7 @@ Two skills and five agents for planning and building a phase that way, from bead
 | Agent | Does |
 |---|---|
 | `hexide-architect` | Named teammate `hex-arch-<wave>`; owns one wave |
-| `hexide-dev` | Runs as `dev-<module>-<level>`; one dev bead at a time in one module; commits with the bead id |
+| `hexide-dev` | Runs as `<level>-<short>-<prefix>` (for example `f-types-agt`); one dev bead at a time in one module; commits with the bead id |
 | `hexide-reviewer` | Read-only review of one scope; findings as beads |
 | `hexide-planner` | Applies one fix list to one module's plan |
 | `hexide-simplify` | After mvp-done, proposes removals for one module |

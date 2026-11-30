@@ -36,9 +36,13 @@ No `[templates]`, no plan file, no wave or module list.
 
 ## Agent names (decided)
 
-A dev agent is `dev-<module>-<level>`, where level is `fast`, `normal` or `frontier`. The assignee is set at pour, so a bead can only go to the level it was poured for. To have the same agent do another bead, give that bead the same assignee.
+A dev agent is named `<level>-<short>-<prefix>`: the level, the module's short name, and the project's bead prefix for uniqueness on the host. The owner's example: `f-types-agt` is the fast agent for module `sc-agent-types` in the project whose beads are `agt-`.
 
-Names carry no wave: waves are separated in time, and every agent is an ATM roster member with an inbox, so the set of names must stay bounded (three per module).
+- Every module has a short name (`sc-agent-types` is `types`). Where the short name is recorded is not decided; proposal: on the module's feature bead, so it is read from beads like everything else.
+- Level is `fast`, `normal` or `frontier`. `f` is fast; the letters for the other two are not decided (fast and frontier share an initial).
+- The assignee is set at pour, so a bead can only go to the level it was poured for. To have the same agent do another bead, give that bead the same assignee.
+- Names carry no wave: waves are separated in time, and every agent is an ATM roster member with an inbox, so the set of names must stay bounded (three per module).
+- Names must be unique on the host, and an agent must be findable from its name: the mapping from name to window and pane is part of the launch step. More than four agents in a window is awkward.
 
 At most one agent works in a module at a time.
 
@@ -68,6 +72,10 @@ codex = "<model>"
 ## Agent lifetime (decided)
 
 An agent is launched when it has a ready bead and shut down, with its session stopped, as soon as it has none. The architect is launched per wave and shut down at the wave's final commit.
+
+## Hooks and cron return commands (decided)
+
+The cron function and the hook functions do not run effects themselves. Each returns a list of ATM commands, and ATM runs them.
 
 ## Cron (decided: written for Hexide, at most 100 lines)
 
@@ -108,6 +116,6 @@ None holds state.
 
 - Nothing on this page has been run. The files in the table are not written yet.
 - `atm-bd console` and `cron` route a phase file with `profile` through the profile's cron script, and `queues` reads the root from the phase file (read in `atm-bd-orchestration` at `994b312`); none has been run against a Hexide phase.
-- Whether a hook may itself run `bd`, `atm task assign` and the shutdown within its time limit. Lite's hooks only return a close action and declare a 2.5 second limit.
-- The launch and stop sequence (roster member, pane, harness command).
+- How launch and shutdown are expressed, given that cron and hooks return ATM commands only. Launch, roster add, shutdown and state check go through the installed hmux script (used, not copied); the commands are being asked for.
+- The launch and stop sequence on herdr, and the name to window and pane mapping.
 - The profile loader reads five fixed close templates and a closed set of stage names; whether Hexide can live inside those or needs them opened.
