@@ -10,13 +10,13 @@ The defaults govern crates within one repository. This guideline applies the sam
 
 A shared fact is a type, an error id, a constant, a table definition, a guideline, a skill or an agent. It has one owning repository, and every other repository uses it at a version: as a crate or wheel dependency, through an installed copy that records its source and sha256, or by reference.
 - A copy carries its source and version, and is never edited in place. A change goes to the owner, and the consumers upgrade.
-- When a repository uses a document owned by another, the document lands at the same path in the consumer. The packager pulls it from the owner when the wheel is built, so installing needs no access to the owner (Rand, 1 Dec 14:00: "the hexide wheel we install should have all documents in it (so it does not need to access hexide or hexide-bd). creating the wheel can pull documents from hexide + hexide-bd repos."). Earlier wording (Rand, 30 Nov: "if hexide-bd references documents from hexide: a) they should land in the same place on destination repo. b) hexide-bd installer or packager would pull from hexide repo.").
+- When a repository uses a document owned by another, the document lands at the same path in the consumer. The packager pulls it from the owner when the wheel is built, so installing needs no access to the owner.
 
 ## 2. Dependencies between repositories point one way
 
-- A shared repository never knows its consumers. A consumer registers itself, and the shared code discovers it. The atm-bd installer is the example: `atm-bd install <plug-in>`, where "atm-bd does not know about dependencies. Dependencies would be registered when installed" (Rand, 1 Dec).
+- A shared repository never knows its consumers. A consumer registers itself when it is installed, and the shared code discovers it. Example: `atm-bd install <plug-in>` finds the plug-ins that registered; atm-bd names none of them.
 - No cycles between repositories. If two repositories each need the other, the shared piece moves below both.
-- Code is never copied from another repository without an architecture review first (atm-bd anchor A6: "Do not copy the mess from atm-bd without an architecture review first").
+- Code is never copied from another repository without an architecture review first.
 
 ## 3. Mechanism and policy are split
 
@@ -27,7 +27,7 @@ A shared fact is a type, an error id, a constant, a table definition, a guidelin
 ## 4. Changes that cross a repository
 
 1. **The owning repository makes the change.** A consumer that needs one opens a PR to the owner, or asks the owner's lead. The owner's merge rules apply.
-2. **Names** (crate, binary, package, import, error id, CLI flag, config key, user-visible path) go to the owner, Rand, with what the change breaks and whether the registry name is free. A name you'd like and a name you can't have are separate questions.
+2. **Names** (crate, binary, package, import, error id, CLI flag, config key, user-visible path) go to the owner with what the change breaks and whether the registry name is free. A name you'd like and a name you can't have are separate questions.
 3. **Releases:** one version bump per release, not one per PR. Changes landing together share one entry.
 4. **Upgrades:** the consumer moves to a new version in its own PR. One wheel upgrade upgrades the plug-ins registered under it.
 5. **Code facts** are read from the integration trunk, never from an older branch.

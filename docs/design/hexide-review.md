@@ -1,8 +1,7 @@
 # Design: hexide-review, its HTML report, and repo context in `.sc/hexide/`
 
-Status: design for Rand's approval, 1 Dec 2026. No code until it is approved. Names marked *(proposed)* are Rand's to decide.
+Status: design for the owner's approval, 1 Dec 2026. Names marked *(proposed)* are the owner's to decide. Implemented in this PR: `plugins/hexide/` (fragments, the two agent templates and their registry, the `hexide-reviewing` skill with its sc-compose report templates, render script, example and tests).
 
-Rand, 1 Dec 13:56 PT, verbatim: "we would also want a hexide-review agent which would return fenced json. the hexide-review should also involve sc-compose html report generation based on a series of xhtml panels that land in a folder specified in .sc/ directory (same pattern judge-jev and plan-anchor reports use based on 'sc-compose examples'). There should also be a place we can add repo specific information in .hexide/ folder where rules and exceptions can be written for both architect and review context. (i.e. sc-runtime hexide reviewer said to delete sc-runtime-sqlite because it was not used <-- wrong answer)."
 
 ## 1. The hexide-review agent
 
@@ -73,7 +72,7 @@ This follows the pattern plan-anchor and judge-jev already use: sc-compose templ
 
 ## 3. Repo context in `.sc/hexide/`
 
-Everything for Hexide in a repository lives in one folder, `.sc/hexide/`: the report settings (section 2) and the repo context. There is no separate `.hexide/` folder (Rand, 1 Dec 14:01: "if we are using .sc/hexide/ put all info there. don't create .hexide/ in addition to .sc/hexide/"). It is read by both the architect and hexide-review before they look at code. It is data, not code, and the owner or the architect writes it. Files *(proposed names)*:
+Everything for Hexide in a repository lives in one folder, `.sc/hexide/`: the report settings (section 2) and the repo context. There is no separate `.hexide/` folder. It is read by both the architect and hexide-review before they look at code. It is data, not code, and the owner or the architect writes it. Files *(proposed names)*:
 
 - **`.sc/hexide/context.md`:** what the repository is, its layers and crates, who consumes it outside the repository (named repositories), and what deliberately exists for those consumers. Example for sc-runtime: "sc-runtime is a framework; its crates are used by consuming repositories, not only inside this repo."
 - **`.sc/hexide/exception.yaml`:** one entry per rule or exception:
@@ -84,7 +83,7 @@ Everything for Hexide in a repository lives in one folder, `.sc/hexide/`: the re
     rule: minimal (default 13)
     statement: Do not remove crates/sc-runtime-db-sqlite, even though nothing in this repository references it.
     reason: It will be used by template consumers and integrated into sc-runtime more thoroughly in the future.
-    source: Rand, 2026-12-01 14:05 PT
+    source: owner decision, 2026-12-01
   ```
 
   An exception without `reason` and `source` is invalid. The reviewer quotes the id whenever it suppresses a finding.
@@ -93,11 +92,10 @@ How it fits with the defaults: a repo-level exception is the "departure, stated 
 
 ## 4. Agents in hexide-bd: composed from one source, not copied
 
-Rand, 1 Dec 13:59 PT, verbatim: "I would then create hexide-wave-arch (architect) which could reference some the the same documents/information and would have repo/wave responsibilities and lives on the hexide-bd repo. A hexide-bd-review agent could be derived from hexide-reviewer w/ added responsibilities of creating issues as bd in specified folder. Make sure we aren't copying code when the hexide-bd agents are written, these agents can be built using sc-compose j2 templates composed of info located in a single-source of truth."
 
 | Agent | Lives in | Role |
 |---|---|---|
-| `hexide-architect` | hexide | The standing architect across leads and repos ([agent](../../agents/hexide-architect.md)) |
+| `hexide-architect` | hexide | The standing architect across leads and repos ([template](../../plugins/hexide/agents/hexide-architect.md.j2)) |
 | `hexide-review` | hexide | Read-only review that returns fenced JSON, plus the HTML report (sections 1 and 2) |
 | `hexide-wave-arch` | hexide-bd | Replaces hexide-bd's current `hexide-architect`. It owns one wave: plans it, rules on requests, makes the final commit, pours the next wave. It shares the architecture text with `hexide-architect`. |
 | `hexide-bd-review` | hexide-bd | Replaces hexide-bd's current `hexide-reviewer`. It is `hexide-review`, plus filing each finding as a bd issue in a specified beads folder. |
@@ -111,7 +109,7 @@ Rand, 1 Dec 13:59 PT, verbatim: "I would then create hexide-wave-arch (architect
   - the report rules.
 - Each agent file is an sc-compose `.j2` template that includes the fragments it needs and adds only its own role text. This covers hexide's own two agents too: they're rendered from the same fragments, so hexide's agents and hexide-bd's can't drift apart.
 - hexide-bd's templates (`hexide-wave-arch.md.j2`, `hexide-bd-review.md.j2`) include hexide's fragments at a pinned hexide version. They're never pasted in.
-- **Everything is pulled when the wheel is built, never at install.** Rand, 1 Dec 14:00 PT, verbatim: "the hexide wheel we install should have all documents in it (so it does not need to access hexide or hexide-bd). creating the wheel can pull documents from hexide + hexide-bd repos."
+- **Everything is pulled when the wheel is built, never at install.**
   - The wheel build pulls, from each source at a pinned revision, the fragments, templates, guidelines and agents of hexide, and the skills, templates and agents of hexide-bd.
   - Installing the wheel needs no access to either repository and no network.
   - The wheel records each document's source repository and revision, and each installed file is tracked with sc-sha.
@@ -125,7 +123,7 @@ Rand, 1 Dec 13:59 PT, verbatim: "I would then create hexide-wave-arch (architect
 - The test: render each agent from its template, then check that every shared fragment appears exactly once and unchanged.
 - Not yet checked: which sc-compose include mechanism to use across two repositories. That gets confirmed before the build.
 
-## 5. Open for Rand
+## 5. Open for the owner
 
 1. **Names:** the schema id, `.sc/hexide/settings.yaml` with `reports_dir`, the default report folder, the `.sc/hexide/` file names, the render script, and the fragments folder.
-2. **Installation:** hexide-review, its templates and the fragments live here. Do they reach other repos as an atm-bd installer plug-in (installer design pending your and skillrx's review), or some other way?
+2. **Installation:** hexide-review, its templates and the fragments live here. Do they reach other repos as an atm-bd installer plug-in (installer design pending review), or some other way?

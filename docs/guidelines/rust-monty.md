@@ -24,9 +24,8 @@ line on origin/develop. Lines marked **inference** are the drafter's reading, no
   The measured gap is in section 4.
 - Not used: `monty-pool`, `monty-fs`, `monty-runtime` (architecture.md:2714; enforced by
   cargo-tree gates, b-9:204, b-9:228-229).
-- Owner requirement driving the extension seam: "the primary requirement of being able to be
-  extensible w/ other apps/calls is supported." (randlee, ANC-028,
-  docs/plans/phase-b/anchors.md:1471-1475).
+- The extension seam exists because the host functions must be extensible by the applications that embed sc-cron
+  (ANC-028, docs/plans/phase-b/anchors.md:1471-1475).
 
 ## 2. Where Monty sits in hexide terms
 
@@ -78,8 +77,7 @@ All of this section is **inference** mapped onto cited code.
 - Production resumes only `Getenv` / `GetEnviron`, from the snapshot; every other
   `OsCall` is `HOST_OS` (monty_run.rs:422-466; architecture.md:2722; test
   tests/hook_environment/monty.rs:42-56).
-- Source initialization can read the snapshot (owner: "there should also be the ability to
-  set environment variables in a monty script before it runs.", anchors.md:1800-1804; test
+- Source initialization can read the snapshot (ANC-041, anchors.md:1800-1804; test
   tests/hook_environment/monty.rs:23-24).
 - CLI children: `env_clear()` then the snapshot, `stdin` null, explicit cwd, process group
   (Unix) / job object (Windows) (monty_compose.rs:111-142).
@@ -209,7 +207,7 @@ Operator doc: docs/sc-cron/benchmark-monty.md (procedure only; no numbers in it)
    later bounds were derived from the budget (a16751d).
 6. **Default test build linked Monty** through a dev-dependency self-reference (ad11b1d).
 7. **Fixed host list vs extensibility.** b-10 hard-coded `render_template`; 14ae364
-   narrowed `sc_compose_run` to staged render; the owner anchor then required
+   narrowed `sc_compose_run` to staged render; an anchor then required
    application-registered hosts (anchors.md:1471-1475, 1590), delivered in cccb2a7 with
    no forced staging (architecture.md:2718).
 8. **Integer fidelity.** Monty exposes `i64` only; `u64` needed a string path (2ed1dfe;
@@ -233,12 +231,12 @@ Operator doc: docs/sc-cron/benchmark-monty.md (procedure only; no numbers in it)
 3. **Test handshakes still poll.** `HOLD_STOP` loops in Python on a file and
    `wait_hold_file` spins on `yield_now` (tests/monty_hook.rs:71-80, 255-271). Does this
    meet hexide's "no polling" test rule?
-4. **"Set" vs "read" environment.** ANC-041's quoted words say "set environment variables
-   in a monty script" (anchors.md:1802); the anchor and code deliver read-at-init, and
+4. **"Set" vs "read" environment.** ANC-041 asks for setting environment variables in a Monty
+   script (anchors.md:1802); the anchor and code deliver read-at-init, and
    write-through `os.environ` mutation "remains unsupported until Monty exposes set/unset
    OS calls" (architecture.md:2904-2906).
-5. **Typed host I/O.** Owner: "typed in/out - save the idea as a 'research later' todo in
-   PRD." (docs/prd/sc-runtime-prd.md:143). Hosts are JSON-only today; should hexide
+5. **Typed host I/O.** Typed host inputs and outputs are a research-later item in the PRD
+   (docs/prd/sc-runtime-prd.md:143). Hosts are JSON-only today; should hexide
    require typed ports?
 6. **Feed-time accounting during host calls.** ADR says `ResourceTracker` pauses VM
    feed-time accounting during host suspension (architecture.md:2722); not checked
