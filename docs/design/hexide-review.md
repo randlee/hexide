@@ -47,7 +47,7 @@ It is read-only and lives in this repository, because it uses neither ATM nor be
 - A `simplification` finding is the first check from the architect role: code that needn't exist, guards against what a dependency already prevents, or a limit met by moving code elsewhere.
 - No finding without a file, a line and quoted evidence. Every exception it applies is listed, so a suppression is never silent.
 
-**Relation to hexide-bd's `hexide-reviewer`:** that agent files findings as beads. With this design, hexide-bd runs `hexide-review`, then turns its JSON into beads. That keeps one review core and one source of truth. Whether to rename or retire hexide-bd's agent is Rand's call.
+**Relation to hexide-bd:** see section 4. `hexide-bd-review` runs this review, then files the findings as bd issues.
 
 ## 2. The HTML report
 
@@ -91,9 +91,37 @@ This follows the pattern plan-anchor and judge-jev already use: sc-compose templ
 
 How it fits with the defaults: a repo-level exception is the "departure, stated with its reason" that the README already allows (The defaults). It lives in one place per repository.
 
-## 4. Open for Rand
+## 4. Agents in hexide-bd: composed from one source, not copied
 
-1. **Names:** the schema id, `.sc/hexide/settings.yaml` with `reports_dir`, the default report folder, the `.hexide/` file names, and the render script name.
-2. **hexide-bd's `hexide-reviewer`:** keep it as the wrapper that files beads, rename it, or retire it.
-3. **Installation:** hexide-review and its templates live here. Do they reach other repos as an atm-bd installer plug-in (installer design pending your and skillrx's review), or some other way?
-4. **sc-runtime-sqlite:** the reason it is kept, in your words, for the first `.hexide/exceptions.yaml` entry.
+Rand, 1 Dec 13:59 PT, verbatim: "I would then create hexide-wave-arch (architect) which could reference some the the same documents/information and would have repo/wave responsibilities and lives on the hexide-bd repo. A hexide-bd-review agent could be derived from hexide-reviewer w/ added responsibilities of creating issues as bd in specified folder. Make sure we aren't copying code when the hexide-bd agents are written, these agents can be built using sc-compose j2 templates composed of info located in a single-source of truth."
+
+| Agent | Lives in | Role |
+|---|---|---|
+| `hexide-architect` | hexide | The standing architect across leads and repos ([agent](../../agents/hexide-architect.md)) |
+| `hexide-review` | hexide | Read-only review that returns fenced JSON, plus the HTML report (sections 1 and 2) |
+| `hexide-wave-arch` | hexide-bd | Replaces hexide-bd's current `hexide-architect`. It owns one wave: plans it, rules on requests, makes the final commit, pours the next wave. It shares the architecture text with `hexide-architect`. |
+| `hexide-bd-review` | hexide-bd | Replaces hexide-bd's current `hexide-reviewer`. It is `hexide-review`, plus filing each finding as a bd issue in a specified beads folder. |
+
+**No copying.**
+- Text the agents share lives once, as fragments in this repository *(proposed folder `templates/fragments/`)*:
+  - the Hexide definition line and the defaults summary;
+  - the first check ("does this need to exist?");
+  - the `.hexide/` reading rule;
+  - the review rules and the JSON schema;
+  - the report rules.
+- Each agent file is an sc-compose `.j2` template that includes the fragments it needs and adds only its own role text. This covers hexide's own two agents too: they're rendered from the same fragments, so hexide's agents and hexide-bd's can't drift apart.
+- hexide-bd's templates (`hexide-wave-arch.md.j2`, `hexide-bd-review.md.j2`) include hexide's fragments at a pinned hexide version. The fragments are pulled at install or render time and land at the same path (cross-repo guideline, section 1); they're never pasted in.
+- `hexide-bd-review` adds only:
+  - the bd folder parameter;
+  - one issue per finding, with its id, file:line, evidence and fix;
+  - a summary issue linking the report.
+
+  A null result files nothing.
+- The test: render each agent from its template, then check that every shared fragment appears exactly once and unchanged.
+- Not yet checked: which sc-compose include mechanism to use across two repositories. That gets confirmed before the build.
+
+## 5. Open for Rand
+
+1. **Names:** the schema id, `.sc/hexide/settings.yaml` with `reports_dir`, the default report folder, the `.hexide/` file names, the render script, and the fragments folder.
+2. **Installation:** hexide-review, its templates and the fragments live here. Do they reach other repos as an atm-bd installer plug-in (installer design pending your and skillrx's review), or some other way?
+3. **sc-runtime-sqlite:** the reason it is kept, in your words, for the first `.hexide/exceptions.yaml` entry.
