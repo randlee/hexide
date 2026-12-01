@@ -21,7 +21,7 @@ It is read-only and lives in this repository, because it uses neither ATM nor be
   "repo": "randlee/sc-runtime",
   "revision": "<commit sha>",
   "scope": ["crates/sc-cron"],
-  "context_read": [".sc/hexide/context.md", ".sc/hexide/exceptions.yaml"],
+  "context_read": [".sc/hexide/context.md", ".sc/hexide/exception.yaml"],
   "findings": [
     {
       "id": "F1",
@@ -76,15 +76,15 @@ This follows the pattern plan-anchor and judge-jev already use: sc-compose templ
 Everything for Hexide in a repository lives in one folder, `.sc/hexide/`: the report settings (section 2) and the repo context. There is no separate `.hexide/` folder (Rand, 1 Dec 14:01: "if we are using .sc/hexide/ put all info there. don't create .hexide/ in addition to .sc/hexide/"). It is read by both the architect and hexide-review before they look at code. It is data, not code, and the owner or the architect writes it. Files *(proposed names)*:
 
 - **`.sc/hexide/context.md`:** what the repository is, its layers and crates, who consumes it outside the repository (named repositories), and what deliberately exists for those consumers. Example for sc-runtime: "sc-runtime is a framework; its crates are used by consuming repositories, not only inside this repo."
-- **`.sc/hexide/exceptions.yaml`:** one entry per rule or exception:
+- **`.sc/hexide/exception.yaml`:** one entry per rule or exception:
 
   ```yaml
   - id: X1
-    applies_to: crates/sc-runtime-sqlite
+    applies_to: crates/sc-runtime-db-sqlite
     rule: minimal (default 13)
-    statement: Keep sc-runtime-sqlite; it is not dead code.
-    reason: <the owner's reason, in his words>
-    source: Rand, <date>
+    statement: Do not remove crates/sc-runtime-db-sqlite, even though nothing in this repository references it.
+    reason: It will be used by template consumers and integrated into sc-runtime more thoroughly in the future.
+    source: Rand, 2026-12-01 14:05 PT
   ```
 
   An exception without `reason` and `source` is invalid. The reviewer quotes the id whenever it suppresses a finding.
@@ -129,4 +129,3 @@ Rand, 1 Dec 13:59 PT, verbatim: "I would then create hexide-wave-arch (architect
 
 1. **Names:** the schema id, `.sc/hexide/settings.yaml` with `reports_dir`, the default report folder, the `.sc/hexide/` file names, the render script, and the fragments folder.
 2. **Installation:** hexide-review, its templates and the fragments live here. Do they reach other repos as an atm-bd installer plug-in (installer design pending your and skillrx's review), or some other way?
-3. **sc-runtime-sqlite:** the reason it is kept, in your words, for the first `.sc/hexide/exceptions.yaml` entry.
