@@ -110,7 +110,12 @@ Rand, 1 Dec 13:59 PT, verbatim: "I would then create hexide-wave-arch (architect
   - the review rules and the JSON schema;
   - the report rules.
 - Each agent file is an sc-compose `.j2` template that includes the fragments it needs and adds only its own role text. This covers hexide's own two agents too: they're rendered from the same fragments, so hexide's agents and hexide-bd's can't drift apart.
-- hexide-bd's templates (`hexide-wave-arch.md.j2`, `hexide-bd-review.md.j2`) include hexide's fragments at a pinned hexide version. The fragments are pulled at install or render time and land at the same path (cross-repo guideline, section 1); they're never pasted in.
+- hexide-bd's templates (`hexide-wave-arch.md.j2`, `hexide-bd-review.md.j2`) include hexide's fragments at a pinned hexide version. They're never pasted in.
+- **Everything is pulled when the wheel is built, never at install.** Rand, 1 Dec 14:00 PT, verbatim: "the hexide wheel we install should have all documents in it (so it does not need to access hexide or hexide-bd). creating the wheel can pull documents from hexide + hexide-bd repos."
+  - The wheel build pulls, from each source at a pinned revision, the fragments, templates, guidelines and agents of hexide, and the skills, templates and agents of hexide-bd.
+  - Installing the wheel needs no access to either repository and no network.
+  - The wheel records each document's source repository and revision, and each installed file is tracked with sc-sha.
+  - Test: install from the built wheel with no network, and check every agent renders.
 - `hexide-bd-review` adds only:
   - the bd folder parameter;
   - one issue per finding, with its id, file:line, evidence and fix;

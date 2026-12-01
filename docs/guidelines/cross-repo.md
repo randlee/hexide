@@ -10,7 +10,7 @@ The defaults govern crates within one repository. This guideline applies the sam
 
 A shared fact is a type, an error id, a constant, a table definition, a guideline, a skill or an agent. It has one owning repository, and every other repository uses it at a version: as a crate or wheel dependency, through an installed copy that records its source and sha256, or by reference.
 - A copy carries its source and version, and is never edited in place. A change goes to the owner, and the consumers upgrade.
-- When a repository uses a document owned by another, the document lands at the same path in the consumer, and the installer or packager pulls it from the owner (Rand, 30 Nov: "if hexide-bd references documents from hexide: a) they should land in the same place on destination repo. b) hexide-bd installer or packager would pull from hexide repo.").
+- When a repository uses a document owned by another, the document lands at the same path in the consumer. The packager pulls it from the owner when the wheel is built, so installing needs no access to the owner (Rand, 1 Dec 14:00: "the hexide wheel we install should have all documents in it (so it does not need to access hexide or hexide-bd). creating the wheel can pull documents from hexide + hexide-bd repos."). Earlier wording (Rand, 30 Nov: "if hexide-bd references documents from hexide: a) they should land in the same place on destination repo. b) hexide-bd installer or packager would pull from hexide repo.").
 
 ## 2. Dependencies between repositories point one way
 
