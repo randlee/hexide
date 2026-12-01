@@ -2,7 +2,7 @@
 
 Status: design for Rand's approval, 1 Dec 2026. No code until it is approved. Names marked *(proposed)* are Rand's to decide.
 
-Rand, 1 Dec 13:56 PT, verbatim: "we would also want a hexide-review agent which would return fenced json. the hexide-review should also involve sc-compose html report generation based on a series of xhtml panels that land in a folder specified in .sc/ directory (same pattern judge-jev and plan-anchor reports use based on 'sc-compose examples'). There should also be a place we can add repo specific information in .sc/hexide/ folder where rules and exceptions can be written for both architect and review context. (i.e. sc-runtime hexide reviewer said to delete sc-runtime-sqlite because it was not used <-- wrong answer)."
+Rand, 1 Dec 13:56 PT, verbatim: "we would also want a hexide-review agent which would return fenced json. the hexide-review should also involve sc-compose html report generation based on a series of xhtml panels that land in a folder specified in .sc/ directory (same pattern judge-jev and plan-anchor reports use based on 'sc-compose examples'). There should also be a place we can add repo specific information in .hexide/ folder where rules and exceptions can be written for both architect and review context. (i.e. sc-runtime hexide reviewer said to delete sc-runtime-sqlite because it was not used <-- wrong answer)."
 
 ## 1. The hexide-review agent
 
