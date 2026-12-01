@@ -81,6 +81,8 @@ A design starts from these. A departure is allowed and is stated with its reason
 | [ADR-HEX-0001](docs/adrs/ADR-HEX-0001.md) | The Hexide pattern and its vocabulary | Proposed |
 | [ADR-HEX-0002](docs/adrs/ADR-HEX-0002.md) | Named layers, the dependency rule and flat layers | Proposed |
 
-Guidelines: [deterministic tests](docs/guidelines/deterministic-tests.md) (Proposed).
+Guidelines (Proposed): [deterministic tests](docs/guidelines/deterministic-tests.md), [cross-repo responsibilities](docs/guidelines/cross-repo.md), [the Rust-Python interface](docs/guidelines/rust-python.md), [Rust and Monty](docs/guidelines/rust-monty.md).
 
-Planned: ports, adapters, the composition root and injected effects; errors as values; data over code and configuration; one source of truth; extensible schema over shared stores; the Python binding.
+Agents (Proposed): [hexide-architect](agents/hexide-architect.md), the standing architect across leads and repositories.
+
+Planned: ports, adapters, the composition root and injected effects; errors as values; data over code and configuration; one source of truth; extensible schema over shared stores.
