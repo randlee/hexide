@@ -1,6 +1,6 @@
 # Deterministic tests: the flaky-test ban and how to meet it
 
-Status: Proposed. Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after review; not yet approved. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
+Status: Proposed. Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after two reviews; not yet approved. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
 
 Hexide: hexagonal architecture (ports and adapters) with onion-style layering, plus four rules: flat layers, data over code, errors as values, one source of truth.
 
@@ -32,7 +32,7 @@ Every wait in a test has a deadline, and the deadline only ends a hung test. It 
 - It is far above any duration the test expects: one shared value, for example 1800 s.
 - Reaching it is never a pass/fail decision on a slow host. A test that passes on a fast machine and fails on a loaded one because a bound was tight has a real-time dependency, and the fix is an event, not a larger bound.
 - A failure at the guard reports the state captured so far (output read, signals seen), so a hang can be diagnosed without a rerun.
-- Under a paused or virtual clock the guard is virtual too and costs nothing.
+- In a core test under a paused or virtual clock, the guard is virtual too and costs nothing. A test that awaits real I/O (a subprocess, a pipe, a socket) runs on the real clock, and there the guard is real (see the next section).
 
 The constant has one source of truth per repository; it is not redefined per crate or per test file.
 
@@ -118,6 +118,8 @@ fn cancel_ends_the_wait_at_once() {
 
 Use the runtime's own test clock; do not build another. With the clock paused, time advances only when the test advances it or when every task is idle, so timers fire in a fixed order.
 
+A paused clock is for core tests only, where every effect is an injected value. A task waiting on real I/O (a subprocess, a pipe, a socket) counts as idle, so the runtime advances the paused clock straight to the next timer: `timeout(HANG_GUARD, real_io)` fails at once, not after 1800 s. A test that awaits real I/O runs on the real clock, and its hang guard is real.
+
 Needs tokio's `test-util` feature as a dev-dependency, and `tokio-util` for the cancellation token.
 
 ```rust
@@ -163,6 +165,10 @@ The paused clock moves only tokio's time: `tokio::time::Instant` and tokio's tim
 ## Pattern: a test-only signal where production has none
 
 A test that must see a state change waits on a signal the code sends, never on a loop that yields or re-reads a counter until a short timeout. Where production code has no such signal and needs none, a minimal hook under `#[cfg(test)]` sends it. The hook is compiled out of release builds, carries no logic and is recorded with its reason.
+
+`#[cfg(test)]` is set only when a crate builds its own unit tests. An integration test in `tests/` links the library built without it, so the hook does not exist there. For an integration test, put the hook behind a non-default cargo feature (for example `test-hooks`) that only the crate's own dev-dependency on itself turns on, or wait on a public signal. Cargo's version 2 resolver does not carry a dev-dependency's features into normal builds, so the hook is still left out of release builds.
+
+A cfg'd parameter, as in the example, changes the function's signature between builds. A cfg'd field on a struct the code already takes is usually less invasive.
 
 Under default 17 the hook is not an abstraction: it is not a trait or a wrapper, it has no second implementation, and it needs no test of its own. It is the code under test reporting an event.
 
@@ -251,6 +257,7 @@ They stay deterministic the same way:
 
 - The test synchronises on a handshake the real technology emits: a ready line on stdout, end of file on a pipe, a ready file in the test's temporary directory. It never sleeps to give the process time to start, and never polls for readiness.
 - The only timer is the hang guard. A fixed short timeout over a real process is a real-time dependency.
+- They run on the real clock, never under a paused one: a paused clock advances past a task waiting on real I/O, and the guard fires at once.
 - The child's environment and paths are built by the test, as above.
 
 The second Python example below shows the pattern; it applies the same way in Rust.
@@ -300,23 +307,44 @@ def test_worker_signals_when_ready():
     assert not worker.is_alive(), f"hang guard: worker still running after {HANG_GUARD} s"
 ```
 
-A real subprocess, synchronised on its ready line and on end of file:
+A real subprocess, synchronised on its ready line and on end of file. A reader thread and a queue carry the lines, which works on every platform; `select.select` on a pipe works only on POSIX.
 
 ```python
-import select
+import os
+import queue
 import subprocess
 import sys
+import threading
 
 HANG_GUARD = 1800.0  # seconds; in the repository's test-support module, defined once
 
 CHILD = "import sys; print('ready', flush=True); sys.stdin.read(); print('bye', flush=True)"
 
 
-def read_line(stream, captured):
-    """Reads one line; the hang guard is the only timer, and a hang reports what was captured."""
-    readable, _, _ = select.select([stream], [], [], HANG_GUARD)
-    assert readable, f"hang guard: no line after {HANG_GUARD} s; captured {captured!r}"
-    line = stream.readline()
+def child_environment():
+    """The test declares the child's environment. Windows needs SYSTEMROOT to start an interpreter."""
+    return {"SYSTEMROOT": os.environ["SYSTEMROOT"]} if os.name == "nt" else {}
+
+
+def lines_of(stream):
+    """Feeds each line of the stream to a queue from a reader thread; None marks end of file."""
+    lines = queue.Queue()
+
+    def pump():
+        for line in stream:
+            lines.put(line)
+        lines.put(None)
+
+    threading.Thread(target=pump, daemon=True).start()
+    return lines
+
+
+def next_line(lines, captured):
+    """The hang guard is the only timer, and a hang reports what was captured."""
+    try:
+        line = lines.get(timeout=HANG_GUARD)
+    except queue.Empty:
+        raise AssertionError(f"hang guard: no line after {HANG_GUARD} s; captured {captured!r}")
     captured.append(line)
     return line
 
@@ -327,17 +355,18 @@ def test_child_handshakes_then_stops_on_end_of_file():
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
-        env={},  # the test builds the child's environment; nothing is inherited
+        env=child_environment(),  # nothing is inherited
     )
-    captured = []
-    assert read_line(child.stdout, captured) == "ready\n"  # the handshake, not a sleep
+    lines, captured = lines_of(child.stdout), []
+    assert next_line(lines, captured) == "ready\n"  # the handshake, not a sleep
+    child.stdin.close()  # closing stdin is the stop signal
+    assert next_line(lines, captured) == "bye\n"
+    assert next_line(lines, captured) is None  # end of file
     try:
-        out, _ = child.communicate(input="", timeout=HANG_GUARD)  # closing stdin is the stop signal
+        assert child.wait(timeout=HANG_GUARD) == 0
     except subprocess.TimeoutExpired:
         child.kill()
         raise AssertionError(f"hang guard: child still running; captured {captured!r}")
-    assert out == "bye\n"
-    assert child.returncode == 0
 ```
 
 ## What reviewers flag
@@ -347,6 +376,7 @@ def test_child_handshakes_then_stops_on_end_of_file():
 - A short real-time bound over a subprocess or other real work (a fixed `timeout=30`, a 30 s wait constant): the only real-time bound is the hang guard.
 - A loop that yields, sleeps or re-reads state until a short timeout, in place of a signal.
 - A deadline in one clock compared with a reading of another.
+- A paused clock (`start_paused`) in a test that awaits real I/O.
 - A child process started with the inherited environment.
 - A retry, rerun or quarantine of a failing test; a raised timeout given as a fix.
 - Setting or faking a marker that only the test runner or CI sets, to force a gated test to run outside the job it is gated to.
