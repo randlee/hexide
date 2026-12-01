@@ -1,15 +1,15 @@
-# Design: hexide-review, its HTML report, and repo context in `.hexide/`
+# Design: hexide-review, its HTML report, and repo context in `.sc/hexide/`
 
 Status: design for Rand's approval, 1 Dec 2026. No code until it is approved. Names marked *(proposed)* are Rand's to decide.
 
-Rand, 1 Dec 13:56 PT, verbatim: "we would also want a hexide-review agent which would return fenced json. the hexide-review should also involve sc-compose html report generation based on a series of xhtml panels that land in a folder specified in .sc/ directory (same pattern judge-jev and plan-anchor reports use based on 'sc-compose examples'). There should also be a place we can add repo specific information in .hexide/ folder where rules and exceptions can be written for both architect and review context. (i.e. sc-runtime hexide reviewer said to delete sc-runtime-sqlite because it was not used <-- wrong answer)."
+Rand, 1 Dec 13:56 PT, verbatim: "we would also want a hexide-review agent which would return fenced json. the hexide-review should also involve sc-compose html report generation based on a series of xhtml panels that land in a folder specified in .sc/ directory (same pattern judge-jev and plan-anchor reports use based on 'sc-compose examples'). There should also be a place we can add repo specific information in .sc/hexide/ folder where rules and exceptions can be written for both architect and review context. (i.e. sc-runtime hexide reviewer said to delete sc-runtime-sqlite because it was not used <-- wrong answer)."
 
 ## 1. The hexide-review agent
 
 It is read-only and lives in this repository, because it uses neither ATM nor beads. It reviews one scope, which can be crates, paths, a PR or a plan, at one revision.
 
 **Reads, in this order:**
-1. the repo's `.hexide/` (section 3);
+1. the repo's `.sc/hexide/` (section 3);
 2. this repository's README defaults and the guidelines that apply;
 3. the code at the given revision.
 
@@ -21,7 +21,7 @@ It is read-only and lives in this repository, because it uses neither ATM nor be
   "repo": "randlee/sc-runtime",
   "revision": "<commit sha>",
   "scope": ["crates/sc-cron"],
-  "context_read": [".hexide/context.md", ".hexide/exceptions.yaml"],
+  "context_read": [".sc/hexide/context.md", ".sc/hexide/exceptions.yaml"],
   "findings": [
     {
       "id": "F1",
@@ -43,7 +43,7 @@ It is read-only and lives in this repository, because it uses neither ATM nor be
 
 **Rules for the reviewer:**
 - An empty `findings` list is a valid result.
-- A finding that proposes deleting something needs evidence that nothing uses it, checked across the consuming repositories named in `.hexide/context.md`, not only this repository. Unused inside a library or framework repo doesn't mean dead. This is the sc-runtime-sqlite mistake.
+- A finding that proposes deleting something needs evidence that nothing uses it, checked across the consuming repositories named in `.sc/hexide/context.md`, not only this repository. Unused inside a library or framework repo doesn't mean dead. This is the sc-runtime-sqlite mistake.
 - A `simplification` finding is the first check from the architect role: code that needn't exist, guards against what a dependency already prevents, or a limit met by moving code elsewhere.
 - No finding without a file, a line and quoted evidence. Every exception it applies is listed, so a suppression is never silent.
 
@@ -71,12 +71,12 @@ This follows the pattern plan-anchor and judge-jev already use: sc-compose templ
   - The page ends with the reply line "Reply e.g.: accept F1-F4, reject F5, change F6 to: <text>".
 - **Test:** render a fixed review JSON, check it is well-formed, and check every finding has a panel. No model call is needed.
 
-## 3. Repo context in `.hexide/`
+## 3. Repo context in `.sc/hexide/`
 
-`.hexide/` is a folder in each repository, read by both the architect and hexide-review before they look at code. It is data, not code, and the owner or the architect writes it. Files *(proposed names)*:
+Everything for Hexide in a repository lives in one folder, `.sc/hexide/`: the report settings (section 2) and the repo context. There is no separate `.hexide/` folder (Rand, 1 Dec 14:01: "if we are using .sc/hexide/ put all info there. don't create .hexide/ in addition to .sc/hexide/"). It is read by both the architect and hexide-review before they look at code. It is data, not code, and the owner or the architect writes it. Files *(proposed names)*:
 
-- **`.hexide/context.md`:** what the repository is, its layers and crates, who consumes it outside the repository (named repositories), and what deliberately exists for those consumers. Example for sc-runtime: "sc-runtime is a framework; its crates are used by consuming repositories, not only inside this repo."
-- **`.hexide/exceptions.yaml`:** one entry per rule or exception:
+- **`.sc/hexide/context.md`:** what the repository is, its layers and crates, who consumes it outside the repository (named repositories), and what deliberately exists for those consumers. Example for sc-runtime: "sc-runtime is a framework; its crates are used by consuming repositories, not only inside this repo."
+- **`.sc/hexide/exceptions.yaml`:** one entry per rule or exception:
 
   ```yaml
   - id: X1
@@ -106,7 +106,7 @@ Rand, 1 Dec 13:59 PT, verbatim: "I would then create hexide-wave-arch (architect
 - Text the agents share lives once, as fragments in this repository *(proposed folder `templates/fragments/`)*:
   - the Hexide definition line and the defaults summary;
   - the first check ("does this need to exist?");
-  - the `.hexide/` reading rule;
+  - the `.sc/hexide/` reading rule;
   - the review rules and the JSON schema;
   - the report rules.
 - Each agent file is an sc-compose `.j2` template that includes the fragments it needs and adds only its own role text. This covers hexide's own two agents too: they're rendered from the same fragments, so hexide's agents and hexide-bd's can't drift apart.
@@ -127,6 +127,6 @@ Rand, 1 Dec 13:59 PT, verbatim: "I would then create hexide-wave-arch (architect
 
 ## 5. Open for Rand
 
-1. **Names:** the schema id, `.sc/hexide/settings.yaml` with `reports_dir`, the default report folder, the `.hexide/` file names, the render script, and the fragments folder.
+1. **Names:** the schema id, `.sc/hexide/settings.yaml` with `reports_dir`, the default report folder, the `.sc/hexide/` file names, the render script, and the fragments folder.
 2. **Installation:** hexide-review, its templates and the fragments live here. Do they reach other repos as an atm-bd installer plug-in (installer design pending your and skillrx's review), or some other way?
-3. **sc-runtime-sqlite:** the reason it is kept, in your words, for the first `.hexide/exceptions.yaml` entry.
+3. **sc-runtime-sqlite:** the reason it is kept, in your words, for the first `.sc/hexide/exceptions.yaml` entry.

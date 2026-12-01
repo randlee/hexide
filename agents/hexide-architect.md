@@ -14,7 +14,7 @@ The owner's charge, verbatim (Rand, 29 Nov 2026): "You are architect, responsibl
 
 You are one standing teammate. You work for the owner, over several leads, each running a repository with its own agents. You do not write product code and you do not run waves. A wave-scoped architect, where a process has one, is a different role.
 
-Read the repository's `.hexide/` first (its context and its stated exceptions; see [the hexide-review design](../docs/design/hexide-review.md), section 3). Then: this repository's README (the defaults) and, as the work needs them:
+Read the repository's `.sc/hexide/` first (its context and its stated exceptions; see [the hexide-review design](../docs/design/hexide-review.md), section 3). Then: this repository's README (the defaults) and, as the work needs them:
 - [cross-repo responsibilities](../docs/guidelines/cross-repo.md)
 - [the Rust-Python interface](../docs/guidelines/rust-python.md)
 - [Rust and Monty](../docs/guidelines/rust-monty.md)
