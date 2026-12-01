@@ -1,6 +1,6 @@
 # Deterministic tests: the flaky-test ban and how to meet it
 
-Status: Proposed. Drafted 30 Nov 2026 from the owner's direction; not yet approved. The four code examples were compiled and their five tests run once together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20).
+Status: Proposed. Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after review; not yet approved. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
 
 Hexide: hexagonal architecture (ports and adapters) with onion-style layering, plus four rules: flat layers, data over code, errors as values, one source of truth.
 
@@ -14,15 +14,35 @@ This follows from default 7: effects reach core code as injected values. A test 
 
 | Source of flakiness | Instead |
 |---|---|
-| Real time (`Instant::now`, the wall clock) | an injected clock the test controls |
+| Real time (`Instant::now`, the wall clock) | an injected clock the test controls; the only real-time bound in a test is the hang guard |
 | Sleeping to "let something happen" | an event: a channel, a join, a condition the code signals |
-| A wait with no deadline | every wait has a deadline, and reaching it is a failure with a message |
-| The network, or a real external service | an injected sender, or a loopback server the test owns, bound to port 0 |
-| The ambient environment (variables, home directory, the user's keychain) | the environment is passed in as a value; the test builds it |
+| Polling a state change (spinning on `yield_now`, re-reading a counter) under a short timeout | the code signals the change and the test waits on the signal; where production has no signal, a test-only hook (below) |
+| A wait with no deadline | every wait has the hang guard as its deadline: reaching it means the test hung, and the failure reports the state captured so far |
+| The network, or a real external service | an injected sender, or a loopback server the test owns, bound to port 0; an adapter's own tests are the exception (below) |
+| The ambient environment (variables, home directory, the user's keychain), in the process or in a child it starts | the environment is passed in as a value; the test builds it, and a child process gets only that environment |
 | Fixed or shared paths | a unique temporary directory per test, removed at the end |
 | Thread or task scheduling order | assert on results, not on interleavings; where order matters, the code enforces it and the test waits on the signal |
 | Randomness | an injected source, seeded by the test |
 | Other tests' leftovers (statics, global loggers, shared databases) | no shared mutable state between tests; a global that must exist is initialised once and never asserted on |
+
+## The hang guard
+
+Every wait in a test has a deadline, and the deadline only ends a hung test. It is not a measurement:
+
+- It is far above any duration the test expects: one shared value, for example 1800 s.
+- Reaching it is never a pass/fail decision on a slow host. A test that passes on a fast machine and fails on a loaded one because a bound was tight has a real-time dependency, and the fix is an event, not a larger bound.
+- A failure at the guard reports the state captured so far (output read, signals seen), so a hang can be diagnosed without a rerun.
+- Under a paused or virtual clock the guard is virtual too and costs nothing.
+
+The constant has one source of truth per repository; it is not redefined per crate or per test file.
+
+```rust
+// The repository's test-support module: the one definition.
+use std::time::Duration;
+
+/// Ends a hung test. Far above any expected duration; never a pass/fail decision on a slow host.
+pub const HANG_GUARD: Duration = Duration::from_secs(1800);
+```
 
 ## Pattern: time as an injected value (sync)
 
@@ -69,6 +89,8 @@ mod tests {
     }
 }
 ```
+
+The clock and the wait are one injected value and both are virtual. An injected clock whose wait still blocks on a real timer leaks real time into every test that uses it: the test reads a virtual clock and then really waits.
 
 ## Pattern: cancellation as an event (sync)
 
@@ -127,8 +149,55 @@ async fn cancel_ends_the_hold_off() {
         async move { hold_off(Duration::from_secs(3600), &cancel).await }
     });
     cancel.cancel();
+    // Under start_paused this 5 s is virtual: a hang guard that costs nothing, not a delay.
+    // Under a real clock, use the repository's hang guard here, never a short real bound.
     let cancelled = tokio::time::timeout(Duration::from_secs(5), task).await;
     assert!(matches!(cancelled, Ok(Ok(true)))); // the timeout is a deadline, not a delay
+}
+```
+
+### One clock everywhere
+
+The paused clock moves only tokio's time: `tokio::time::Instant` and tokio's timers. `std::time::Instant` and the wall clock keep real time. Code tested under a paused clock reads one clock everywhere. A deadline stored as a `std::time::Instant` and compared against `tokio::time::Instant::now().into_std()` mixes the two: one side moves with the paused clock and the other with real time, and the test's result depends on how fast the host is. Store and compare `tokio::time::Instant` throughout, or inject the clock.
+
+## Pattern: a test-only signal where production has none
+
+A test that must see a state change waits on a signal the code sends, never on a loop that yields or re-reads a counter until a short timeout. Where production code has no such signal and needs none, a minimal hook under `#[cfg(test)]` sends it. The hook is compiled out of release builds, carries no logic and is recorded with its reason.
+
+Under default 17 the hook is not an abstraction: it is not a trait or a wrapper, it has no second implementation, and it needs no test of its own. It is the code under test reporting an event.
+
+```rust
+use std::sync::mpsc;
+use std::thread;
+
+#[cfg(test)]
+use crate::test_support::HANG_GUARD;
+
+/// Starts a worker that sums the jobs it receives. Production has no per-job signal.
+pub fn spawn_worker(
+    jobs: mpsc::Receiver<u32>,
+    #[cfg(test)] processed: mpsc::Sender<u32>, // test-only hook; compiled out of release
+) -> thread::JoinHandle<u64> {
+    thread::spawn(move || {
+        let mut total = 0u64;
+        for job in jobs {
+            total += u64::from(job);
+            #[cfg(test)]
+            let _ = processed.send(job);
+        }
+        total
+    })
+}
+
+#[test]
+fn each_job_is_processed() {
+    let (jobs, rx) = mpsc::channel();
+    let (tx, processed) = mpsc::channel();
+    let worker = spawn_worker(rx, tx);
+    jobs.send(7).unwrap();
+    assert_eq!(processed.recv_timeout(HANG_GUARD), Ok(7)); // wait on the signal; never spin
+    drop(jobs);
+    assert_eq!(worker.join().unwrap(), 7);
 }
 ```
 
@@ -149,15 +218,140 @@ fn an_empty_value_is_absent() {
 }
 ```
 
+A child process inherits the parent's environment unless it is told not to, so the same rule covers the children code starts: clear the inherited environment and pass the declared one explicitly. Otherwise a change on the host, such as a different default toolchain after an update, leaks into the child and into the result.
+
+```rust
+use std::collections::BTreeMap;
+use std::process::Command;
+
+/// Builds a child's command with exactly the environment passed in; nothing is inherited.
+pub fn child(program: &str, environment: &BTreeMap<String, String>) -> Command {
+    let mut command = Command::new(program);
+    command.env_clear().envs(environment);
+    command
+}
+
+#[test]
+fn the_child_sees_only_the_declared_environment() {
+    use std::ffi::OsStr;
+    let environment = BTreeMap::from([("PATH".to_string(), "/usr/bin".to_string())]);
+    let command = child("tool", &environment);
+    let envs: Vec<_> = command.get_envs().collect();
+    assert_eq!(envs, [(OsStr::new("PATH"), Some(OsStr::new("/usr/bin")))]);
+}
+```
+
 For files, each test creates its own temporary directory and passes the path in. A test never writes to a fixed path, the home directory or the repository.
+
+## Adapter tests: the real technology, synchronised on its handshake
+
+Core tests never start a real process, server or service: they inject a double. A driven adapter's own tests are the opposite case. They exist to show the adapter works with the real technology, so they use it: a real subprocess, a real interpreter, a real signal and shutdown, in an isolated CI job where the technology needs one.
+
+They stay deterministic the same way:
+
+- The test synchronises on a handshake the real technology emits: a ready line on stdout, end of file on a pipe, a ready file in the test's temporary directory. It never sleeps to give the process time to start, and never polls for readiness.
+- The only timer is the hang guard. A fixed short timeout over a real process is a real-time dependency.
+- The child's environment and paths are built by the test, as above.
+
+The second Python example below shows the pattern; it applies the same way in Rust.
+
+## Patterns in Python
+
+The same rules apply to Python code and to the Python binding. The usual offenders are a `time.sleep` loop waiting for readiness and a fixed `timeout=` on a subprocess.
+
+Time as an injected value, and an event in place of a sleep:
+
+```python
+import threading
+
+HANG_GUARD = 1800.0  # seconds; in the repository's test-support module, defined once
+
+
+def retry_after(now, wait, delay):
+    """Code under test: never calls time.monotonic or time.sleep itself."""
+    wait(delay)
+    return now()
+
+
+class VirtualTime:
+    """A clock that advances only when wait is called."""
+
+    def __init__(self):
+        self.elapsed = 0.0
+
+    def now(self):
+        return self.elapsed
+
+    def wait(self, delay):
+        self.elapsed += delay
+
+
+def test_waits_the_full_delay():
+    clock = VirtualTime()
+    assert retry_after(clock.now, clock.wait, 3600.0) == 3600.0
+
+
+def test_worker_signals_when_ready():
+    ready = threading.Event()
+    worker = threading.Thread(target=ready.set)  # the code under test sets the event
+    worker.start()
+    assert ready.wait(HANG_GUARD), f"hang guard: not ready after {HANG_GUARD} s"  # no sleep loop
+    worker.join(HANG_GUARD)
+    assert not worker.is_alive(), f"hang guard: worker still running after {HANG_GUARD} s"
+```
+
+A real subprocess, synchronised on its ready line and on end of file:
+
+```python
+import select
+import subprocess
+import sys
+
+HANG_GUARD = 1800.0  # seconds; in the repository's test-support module, defined once
+
+CHILD = "import sys; print('ready', flush=True); sys.stdin.read(); print('bye', flush=True)"
+
+
+def read_line(stream, captured):
+    """Reads one line; the hang guard is the only timer, and a hang reports what was captured."""
+    readable, _, _ = select.select([stream], [], [], HANG_GUARD)
+    assert readable, f"hang guard: no line after {HANG_GUARD} s; captured {captured!r}"
+    line = stream.readline()
+    captured.append(line)
+    return line
+
+
+def test_child_handshakes_then_stops_on_end_of_file():
+    child = subprocess.Popen(
+        [sys.executable, "-c", CHILD],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        env={},  # the test builds the child's environment; nothing is inherited
+    )
+    captured = []
+    assert read_line(child.stdout, captured) == "ready\n"  # the handshake, not a sleep
+    try:
+        out, _ = child.communicate(input="", timeout=HANG_GUARD)  # closing stdin is the stop signal
+    except subprocess.TimeoutExpired:
+        child.kill()
+        raise AssertionError(f"hang guard: child still running; captured {captured!r}")
+    assert out == "bye\n"
+    assert child.returncode == 0
+```
 
 ## What reviewers flag
 
 - A call to the real clock, a sleep, the environment or the network inside a test or inside core code.
 - A wait, join or receive with no deadline.
+- A short real-time bound over a subprocess or other real work (a fixed `timeout=30`, a 30 s wait constant): the only real-time bound is the hang guard.
+- A loop that yields, sleeps or re-reads state until a short timeout, in place of a signal.
+- A deadline in one clock compared with a reading of another.
+- A child process started with the inherited environment.
 - A retry, rerun or quarantine of a failing test; a raised timeout given as a fix.
+- Setting or faking a marker that only the test runner or CI sets, to force a gated test to run outside the job it is gated to.
 - An assertion on elapsed real time.
 
 ## Open
 
-- Whether projects share a small test-support crate (a virtual clock, a recording sender, a temporary-directory helper). Under default 17 it is justified once the same helper exists in two crates. For async code the runtime's test clock already is that helper. Not decided.
+- Whether projects share a small test-support crate (a virtual clock, a recording sender, a temporary-directory helper). Under default 17 it is justified once the same helper exists in two crates. For async code the runtime's test clock already is that helper. Not decided. Either way, the hang-guard constant has one source of truth per repository.
