@@ -23,7 +23,7 @@ The aim is to blur the line between Python and Rust. A Python tool is a first-cl
 
 7. **One extension module per process.** Every Python API of a product is built into one wheel from one binding crate. That gives one copy of sc-observability and one logger. In sc-agent, the `sc-agent` wheel built from `sc-agent-py` registers the decidr, agent and sitr bindings as `sc_agent.decidr`, `.agent` and `.sitr`, with one shared logger and config.
 8. **A product may also ship a standalone wheel** when consumers need it on its own. sitr ships as the `sitr` wheel and also inside `sc-agent`, and its README says so.
-9. **The library crates carry no PyO3.** A crate's binding code sits behind a `python` feature that is off by default. Only binding builds enable it, and a crate's normal dependency tree shows no pyo3. Shared binding glue, such as the logger seam, goes in the crate that owns the type, behind the same feature (sc-agent-log, ruling of 1 Dec).
+9. **One binding crate per wheel; the CLI and library crates carry no PyO3.** All of a wheel's PyO3 code lives in that wheel's binding crate. A CLI crate stays a CLI. Where a library type needs to be a Python class, the library may add `#[cfg_attr(feature = "python", pyo3::pyclass)]` behind an off-by-default `python` feature that only the binding crate enables, so its normal dependency tree shows no pyo3.
 10. **A crate that only needs the LLM stack doesn't pull in the others.** For example, the `agent` CLI and the `sc-agent` crate depend only on the LLM stack; the combining wheel crate is the only one that depends on everything.
 
 ## Further rules (seen in these repositories)

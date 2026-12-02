@@ -1,11 +1,16 @@
 {
   "success": true,
   "data": {
-    "schema": "hexide-review/1",
+    "schema": "hexide-review/2",
     "repo": "example/repo",
     "revision": "0123456789abcdef0123456789abcdef01234567",
-    "scope": ["crates/example-hook"],
-    "context_read": [".sc/hexide/context.md", ".sc/hexide/exception.yaml"],
+    "scope": [
+      "crates/example-hook"
+    ],
+    "context_read": [
+      ".sc/hexide/context.md",
+      ".sc/hexide/exception.yaml"
+    ],
     "findings": [
       {
         "id": "F1",
@@ -17,7 +22,8 @@
         "why": "The issue tracker refuses a cycle edge when it is written, so this guard can never fire.",
         "fix": "Delete the cycle guard and its error id.",
         "exceptions_considered": [],
-        "confidence": "high"
+        "confidence": "high",
+        "lines_saved": 0
       },
       {
         "id": "F2",
@@ -28,14 +34,23 @@
         "evidence": "let now = std::time::Instant::now(); // & a < b",
         "why": "Core code reads the real clock instead of an injected one.",
         "fix": "Take the clock as a parameter from the composition root.",
-        "exceptions_considered": ["X2"],
-        "confidence": "medium"
+        "exceptions_considered": [
+          "X2"
+        ],
+        "confidence": "medium",
+        "lines_saved": 0
       }
     ],
     "exceptions_applied": [
-      {"id": "X1", "suppressed": "delete crates/example-db: unreferenced in this repository"}
+      {
+        "id": "X1",
+        "suppressed": "delete crates/example-db: unreferenced in this repository"
+      }
     ],
-    "not_checked": ["consumer repository example/app: no checkout given"]
+    "not_checked": [
+      "consumer repository example/app: no checkout given"
+    ],
+    "size": []
   },
   "error": null
 }

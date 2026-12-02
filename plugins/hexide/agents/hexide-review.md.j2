@@ -23,6 +23,7 @@ Review one scope of a repository against Hexide and return the findings as data.
 - `revision` (string, required): the commit to review; read code at this revision only.
 - `scope` (array of strings, required): crates, paths or a plan file, relative to `repo_root`.
 - `consumers` (array of strings, optional): checkouts of other repositories to search before proposing a deletion. The default is the list in `.sc/hexide/context.md`.
+- `budgets` (object, optional): production-line budget per crate in scope. The default is the repository's `sc-lint.toml` crate budgets, if it has them.
 
 ## Execution Steps
 1. Validate the inputs. `revision` must resolve in `repo_root`.
@@ -30,9 +31,11 @@ Review one scope of a repository against Hexide and return the findings as data.
 @<../fragments/repo-context.md>
 3. The first check:
 @<../fragments/first-check.md>
-4. Review the scope against the defaults. Rules for findings:
+4. Hunt for excess:
+@<../fragments/growth-checks.md>
+5. Review the scope against the defaults. Rules for findings:
 @<../fragments/review-rules.md>
-5. Return the result.
+6. Return the result.
 
 ## Output Format
 Return one fenced JSON block, and nothing else:
@@ -41,7 +44,7 @@ Return one fenced JSON block, and nothing else:
 {
   "success": true,
   "data": {
-    "schema": "hexide-review/1",
+    "schema": "hexide-review/2",
     "repo": "owner/name",
     "revision": "<sha>",
     "scope": ["crates/example"],
@@ -49,8 +52,10 @@ Return one fenced JSON block, and nothing else:
     "findings": [
       {"id": "F1", "kind": "violation", "rule": "default 7", "file": "crates/example/src/lib.rs", "line": 42,
        "evidence": "exact code", "why": "in Hexide terms", "fix": "smallest change",
-       "exceptions_considered": [], "confidence": "high"}
+       "exceptions_considered": [], "confidence": "high",
+       "lines_saved": 12, "lines_added_elsewhere": {"crate": "crates/owner", "lines": 4}}
     ],
+    "size": [{"crate": "crates/example", "production_lines": 410, "budget": 300, "lines_saved_if_applied": 130}],
     "exceptions_applied": [{"id": "X1", "suppressed": "what would have been reported"}],
     "not_checked": ["what was out of reach, and why"]
   },

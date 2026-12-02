@@ -48,8 +48,8 @@ def reports_dir(repo: Path) -> Path:
 def load_review(path: Path) -> dict:
     doc = json.loads(path.read_text(encoding="utf-8"))
     review = doc.get("data") if isinstance(doc, dict) and "success" in doc else doc
-    if not isinstance(review, dict) or review.get("schema") != "hexide-review/1":
-        raise ReportError("REVIEW.INVALID", "expected a hexide-review/1 result")
+    if not isinstance(review, dict) or review.get("schema") not in ("hexide-review/1", "hexide-review/2"):
+        raise ReportError("REVIEW.INVALID", "expected a hexide-review/1 or /2 result")
     for key in ("repo", "revision", "scope", "findings"):
         if key not in review:
             raise ReportError("REVIEW.INVALID", f"review has no {key}")

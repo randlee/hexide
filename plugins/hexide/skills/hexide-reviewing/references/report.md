@@ -34,7 +34,7 @@ The script prints `{success, data, error}` and exits 0 when the report is writte
 
 | Code | Cause |
 |---|---|
-| `REVIEW.INVALID` | The review isn't `hexide-review/1`, or a finding is missing a field or has an unknown kind |
+| `REVIEW.INVALID` | The review isn't `hexide-review/1` or `hexide-review/2`, or a finding is missing a field or has an unknown kind |
 | `DEPENDENCY.SC_COMPOSE` | sc-compose isn't on PATH |
 | `DEPENDENCY.PYYAML` | The settings file exists but PyYAML isn't installed |
 | `SETTINGS.INVALID` | The settings file isn't a mapping |

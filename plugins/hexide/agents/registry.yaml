@@ -4,11 +4,11 @@ agents:
     path: .claude/agents/hexide-architect.md
     template: plugins/hexide/agents/hexide-architect.md.j2
   hexide-review:
-    version: 0.1.0
+    version: 0.2.0
     path: .claude/agents/hexide-review.md
     template: plugins/hexide/agents/hexide-review.md.j2
 
 skills:
   hexide-reviewing:
     depends_on:
-      hexide-review: "0.1.0"
+      hexide-review: "0.2.0"
