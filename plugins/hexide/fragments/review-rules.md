@@ -8,3 +8,4 @@ metadata:
 - A finding that proposes deleting something needs evidence that nothing uses it, checked across the consuming repositories named in `.sc/hexide/context.md`. Unused inside a library or framework repository isn't evidence.
 - An empty list of findings is a valid result.
 - Name everything you couldn't check, and why.
+- Flag every poll loop: a sleep, `recv_timeout`, `park_timeout` or timeout inside a loop that re-checks state (default 14), unless the code names a source that offers no wake.
