@@ -54,7 +54,7 @@ A design starts from these. A departure is allowed and is stated with its reason
 11. Each crate links only what it uses.
 12. Start from a reference implementation, in-house first.
 13. Minimal: no code without a requirement that needs it.
-14. One concurrency and cancellation model.
+14. One concurrency and cancellation model. A blocking wait wakes on the events that end it (data, cancellation, a deadline), never on a timer that re-checks state: no sleep, `recv_timeout` or `park_timeout` loop around a flag. Polling is allowed only where the source offers no wake (an external process or a file with no notification), and the code says which source and why. *(Amended, proposed 1 Dec 2026.)*
 15. Secrets are never logged and are bound to the destination they were configured for.
 16. Extensible schema over shared stores: writes and reads are separate ports; each owner's tables carry their own schema version; a store may be shared and extended by several owners.
 17. Abstraction is earned. *(Proposed, 30 Nov 2026.)* A trait or wrapper is introduced when two or more implementations exist and the callers benefit; an effect's production adapter and its test double count as the two implementations, the reading consistent with default 7. A library is not wrapped in an abstraction of our own: where an imported crate already provides the abstraction, use it. A case that is not clear is a recorded decision.
@@ -81,6 +81,8 @@ A design starts from these. A departure is allowed and is stated with its reason
 | [ADR-HEX-0001](docs/adrs/ADR-HEX-0001.md) | The Hexide pattern and its vocabulary | Proposed |
 | [ADR-HEX-0002](docs/adrs/ADR-HEX-0002.md) | Named layers, the dependency rule and flat layers | Proposed |
 
-Guidelines: [deterministic tests](docs/guidelines/deterministic-tests.md) (Proposed).
+Guidelines (Proposed): [deterministic tests](docs/guidelines/deterministic-tests.md), [cross-repo responsibilities](docs/guidelines/cross-repo.md), [the Rust-Python interface](docs/guidelines/rust-python.md), [Rust and Monty](docs/guidelines/rust-monty.md), [restricting code growth](docs/guidelines/code-growth.md).
 
-Planned: ports, adapters, the composition root and injected effects; errors as values; data over code and configuration; one source of truth; extensible schema over shared stores; the Python binding.
+Plugin (Proposed): [`plugins/hexide/`](plugins/hexide/) holds the agents `hexide-architect` (standing architect across leads and repositories) and `hexide-review` (read-only review returning fenced JSON), composed with sc-compose from shared fragments, and the `hexide-reviewing` skill that renders a review as an XHTML report. Design: [hexide-review](docs/design/hexide-review.md).
+
+Planned: ports, adapters, the composition root and injected effects; errors as values; data over code and configuration; one source of truth; extensible schema over shared stores.

@@ -1,0 +1,24 @@
+---
+metadata:
+  name: hexide-finding-panel
+  description: One hexide-review finding as an XHTML panel.
+required_variables:
+  - finding
+  - finding_json
+  - review
+---
+<section class="hx-panel hx-{{ finding.kind }}" id="{{ finding.id }}" data-finding="{{ finding.id }}" data-kind="{{ finding.kind }}">
+  <header>
+    <p class="hx-eyebrow">{{ finding.id }} · {{ finding.kind }} · {{ finding.rule }} · confidence {{ finding.confidence }}</p>
+    <h2 class="hx-mono">{{ finding.file }}:{{ finding.line }}</h2>
+  </header>
+  <pre class="hx-evidence">{{ finding.evidence }}</pre>
+  <p><b>Why:</b> {{ finding.why }}</p>
+  <p><b>Fix:</b> {{ finding.fix }}</p>
+{% if finding.exceptions_considered %}
+  <p class="hx-small">Exceptions considered: {% for x in finding.exceptions_considered %}{{ x }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+  <p class="hx-small">Written by the hexide-review agent at {{ review.revision }}.</p>
+  <p class="hx-buttons"><button type="button" data-copy="json">{}&#160;Copy JSON</button> <button type="button" data-copy="context">&#9112;&#160;Copy Context</button></p>
+  <pre class="hx-data" hidden="hidden">{{ finding_json }}</pre>
+</section>
