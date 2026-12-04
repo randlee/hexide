@@ -6,7 +6,7 @@ description: Review code or a plan against Hexide (ports and adapters, onion lay
 
 # Reviewing against Hexide
 
-The `hexide-review` agent returns findings as fenced JSON, and this skill renders them as an XHTML report with sc-compose.
+The `hexide-reviewer` agent returns findings as fenced JSON, and this skill renders them as an XHTML report with sc-compose.
 
 ## Step 1: Verify sc-compose is installed
 
@@ -28,9 +28,9 @@ If it isn't installed, read `references/installation-and-troubleshooting.md` bef
 
 | Operation | Agent | Returns |
 |---|---|---|
-| Review a scope | `hexide-review` | Fenced JSON with the findings, the exceptions applied, and what wasn't checked |
+| Review a scope | `hexide-reviewer` | Fenced JSON with the findings, the exceptions applied, and what wasn't checked |
 
-Use the Agent Runner to invoke `hexide-review`, as defined in `.claude/agents/registry.yaml`, with these parameters:
+Use the Agent Runner to invoke `hexide-reviewer`, as defined in `.claude/agents/registry.yaml`, with these parameters:
 - `repo_root`: the repository checkout;
 - `revision`: the commit to review (`git rev-parse HEAD` unless the user names another);
 - `scope`: the crates, paths or plan file the user asked about;
@@ -39,7 +39,7 @@ Use the Agent Runner to invoke `hexide-review`, as defined in `.claude/agents/re
 ## Usage
 
 1. Run Step 1.
-2. Invoke `hexide-review`. If the JSON is unfenced or malformed, or `success` is false, report the error code and stop.
+2. Invoke `hexide-reviewer`. If the JSON is unfenced or malformed, or `success` is false, report the error code and stop.
 3. Save the JSON to a temporary file and render the report:
    ```bash
    python3 "<this skill's directory>/scripts/hexide_report.py" --review <review.json> --repo <repo_root>

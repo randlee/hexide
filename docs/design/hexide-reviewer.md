@@ -1,9 +1,9 @@
-# Design: hexide-review, its HTML report, and repo context in `.sc/hexide/`
+# Design: hexide-reviewer, its HTML report, and repo context in `.sc/hexide/`
 
 Status: design for the owner's approval, 1 Dec 2026. Names marked *(proposed)* are the owner's to decide. Implemented in this PR: `plugins/hexide/` (fragments, the two agent templates and their registry, the `hexide-reviewing` skill with its sc-compose report templates, render script, example and tests).
 
 
-## 1. The hexide-review agent
+## 1. The hexide-reviewer agent
 
 It is read-only and lives in this repository, because it uses neither ATM nor beads. It reviews one scope, which can be crates, paths, a PR or a plan, at one revision.
 
@@ -65,14 +65,14 @@ This follows the pattern plan-anchor and judge-jev already use: sc-compose templ
   - The report is added as the newest entry in `<reports_dir>/index.html`.
 - **Wording:**
   - The header carries the title, "Generated: … UTC", the revision and the scope.
-  - Agent text is labelled "written by the hexide-review agent".
+  - Agent text is labelled "written by the hexide-reviewer agent".
   - Each panel has a "Copy JSON" and a "Copy Context" button.
   - The page ends with the reply line "Reply e.g.: accept F1-F4, reject F5, change F6 to: <text>".
 - **Test:** render a fixed review JSON, check it is well-formed, and check every finding has a panel. No model call is needed.
 
 ## 3. Repo context in `.sc/hexide/`
 
-Everything for Hexide in a repository lives in one folder, `.sc/hexide/`: the report settings (section 2) and the repo context. There is no separate `.hexide/` folder. It is read by both the architect and hexide-review before they look at code. It is data, not code, and the owner or the architect writes it. Files *(proposed names)*:
+Everything for Hexide in a repository lives in one folder, `.sc/hexide/`: the report settings (section 2) and the repo context. There is no separate `.hexide/` folder. It is read by both the architect and hexide-reviewer before they look at code. It is data, not code, and the owner or the architect writes it. Files *(proposed names)*:
 
 - **`.sc/hexide/context.md`:** what the repository is, its layers and crates, who consumes it outside the repository (named repositories), and what deliberately exists for those consumers. Example for sc-runtime: "sc-runtime is a framework; its crates are used by consuming repositories, not only inside this repo."
 - **`.sc/hexide/exception.yaml`:** one entry per rule or exception:
@@ -95,10 +95,10 @@ How it fits with the defaults: a repo-level exception is the "departure, stated 
 
 | Agent | Lives in | Role |
 |---|---|---|
-| `hexide-architect` | hexide | The standing architect across leads and repos ([template](../../plugins/hexide/agents/hexide-architect.md.j2)) |
-| `hexide-review` | hexide | Read-only review that returns fenced JSON, plus the HTML report (sections 1 and 2) |
-| `hexide-wave-arch` | hexide-bd | Replaces hexide-bd's current `hexide-architect`. It owns one wave: plans it, rules on requests, makes the final commit, pours the next wave. It shares the architecture text with `hexide-architect`. |
-| `hexide-bd-review` | hexide-bd | Replaces hexide-bd's current `hexide-reviewer`. It is `hexide-review`, plus filing each finding as a bd issue in a specified beads folder. |
+| `hexide-design-architect` | hexide | The standing architect across leads and repos ([template](../../plugins/hexide/agents/hexide-design-architect.md.j2)) |
+| `hexide-reviewer` | hexide | Read-only review that returns fenced JSON, plus the HTML report (sections 1 and 2) |
+| `hexide-bd-architect` | hexide-bd | Previously hexide-bd's `hexide-architect`. It owns one wave: plans it, rules on requests, makes the final commit, pours the next wave. It shares the architecture text with `hexide-design-architect`. |
+| `hexide-bd-reviewer` | hexide-bd | Previously hexide-bd's `hexide-reviewer`. It is `hexide-reviewer`, plus filing each finding as a bd issue in a specified beads folder. |
 
 **No copying.**
 - Text the agents share lives once, as fragments in this repository *(proposed folder `templates/fragments/`)*:
@@ -126,4 +126,4 @@ How it fits with the defaults: a repo-level exception is the "departure, stated 
 ## 5. Open for the owner
 
 1. **Names:** the schema id, `.sc/hexide/settings.yaml` with `reports_dir`, the default report folder, the `.sc/hexide/` file names, the render script, and the fragments folder.
-2. **Installation:** hexide-review, its templates and the fragments live here. Do they reach other repos as an atm-bd installer plug-in (installer design pending review), or some other way?
+2. **Installation:** hexide-reviewer, its templates and the fragments live here. Do they reach other repos as an atm-bd installer plug-in (installer design pending review), or some other way?

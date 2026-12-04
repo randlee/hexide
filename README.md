@@ -83,6 +83,6 @@ A design starts from these. A departure is allowed and is stated with its reason
 
 Guidelines (Proposed): [deterministic tests](docs/guidelines/deterministic-tests.md), [cross-repo responsibilities](docs/guidelines/cross-repo.md), [the Rust-Python interface](docs/guidelines/rust-python.md), [Rust and Monty](docs/guidelines/rust-monty.md), [restricting code growth](docs/guidelines/code-growth.md).
 
-Plugin (Proposed): [`plugins/hexide/`](plugins/hexide/) holds the agents `hexide-architect` (standing architect across leads and repositories) and `hexide-review` (read-only review returning fenced JSON), composed with sc-compose from shared fragments, and the `hexide-reviewing` skill that renders a review as an XHTML report. Design: [hexide-review](docs/design/hexide-review.md).
+Plugin (Proposed): [`plugins/hexide/`](plugins/hexide/) holds the agents `hexide-design-architect` (standing architect across leads and repositories) and `hexide-reviewer` (read-only review returning fenced JSON), composed with sc-compose from shared fragments, and the `hexide-reviewing` skill that renders a review as an XHTML report. Design: [hexide-reviewer](docs/design/hexide-reviewer.md).
 
 Planned: ports, adapters, the composition root and injected effects; errors as values; data over code and configuration; one source of truth; extensible schema over shared stores.
