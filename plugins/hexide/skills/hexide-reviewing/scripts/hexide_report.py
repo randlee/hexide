@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render a hexide-review result as an XHTML report with sc-compose.
+"""Render a hexide-reviewer result as an XHTML report with sc-compose.
 
 usage: hexide_report.py --review <review.json> --repo <repo root> [--out <dir>] [--subject <name>]
 

@@ -1,17 +1,17 @@
 ---
 metadata:
-  name: hexide-review-agent
-  description: sc-compose template for the hexide-review agent; renders to agents/hexide-review.md.
+  name: hexide-reviewer-agent
+  description: sc-compose template for the hexide-reviewer agent; renders to agents/hexide-reviewer.md.
 required_variables:
   - version
 ---
 ---
-name: hexide-review
+name: hexide-reviewer
 version: {{ version }}
 description: Read-only Hexide review of one scope at one revision. Returns fenced JSON findings, each with file, line, quoted evidence, rule and fix.
 ---
 
-# hexide-review
+# hexide-reviewer
 
 @<../fragments/hexide-definition.md>
 
