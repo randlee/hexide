@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hexide</title>
+  <style>
+    body { font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+           margin: 0 auto; max-width: 46rem; padding: 2.5rem 1.25rem; color: #1b1b1f; }
+    h1 { font-size: 1.7rem; margin: 0 0 .3rem; }
+    p.sub { color: #55565e; margin: 0 0 1.5rem; font-size: 1.05rem; }
+    h2 { font-size: .95rem; margin: 2.2rem 0 .6rem; text-transform: uppercase;
+          letter-spacing: .06em; color: #55565e; }
+    ul { padding-left: 1.1rem; }
+    li { margin: .35rem 0; }
+    a { color: #0b5fff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { background: #f2f2f5; padding: .1rem .3rem; border-radius: 3px; font-size: .9em; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+              gap: .9rem; padding: 0; list-style: none; }
+    .cards li { border: 1px solid #e6e6ea; border-radius: 8px; padding: .8rem .9rem; margin: 0; }
+    .cards b { display: block; margin-bottom: .15rem; }
+    .cards span { color: #55565e; font-size: .9rem; }
+    footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #e6e6ea;
+              color: #6b6b74; font-size: .85rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Hexide</h1>
+  <p class="sub">Hexagonal architecture (ports and adapters) with onion-style layering, and four rules.</p>
+  <p>Flat layers. Data over code. Errors as values. One source of truth.</p>
+  <p>This repository holds the architecture's shared decision records (ADRs) and
+  its guideline. A project adopts Hexide by opting in to these records, or by
+  adapting them as its own.</p>
+
+  <h2>Navigate</h2>
+  <ul class="cards">
+    <li><a href="announcements/index.html"><b>Announcements</b><span>What changed, newest first</span></a></li>
+    <li><a href="reports/index.html"><b>Reports</b><span>Date-stamped run reports</span></a></li>
+    <li><a href="diagrams/index.html"><b>Diagrams</b><span>Architecture and flow, as HTML</span></a></li>
+  </ul>
+  <h2>The records</h2>
+  <p>The ADRs and the guideline are the substance of this repository and live in
+  the repository itself, where they are versioned and reviewed:
+  <a href="https://github.com/randlee/hexide/tree/main">github.com/randlee/hexide</a>.</p>
+  <h2>Source</h2>
+  <p><a href="https://github.com/randlee/hexide">randlee/hexide</a></p>
+  <footer>Static site published from <code>site/</code> on <code>main</code>.
+  Index pages are regenerated at deploy time by <code>scripts/build-site.py</code>.</footer>
+</main>
+</body>
+</html>
