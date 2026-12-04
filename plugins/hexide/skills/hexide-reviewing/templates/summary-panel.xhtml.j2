@@ -1,0 +1,40 @@
+---
+metadata:
+  name: hexide-summary-panel
+  description: Counts, applied exceptions and unchecked items for one hexide review.
+required_variables:
+  - review
+  - counts
+---
+<section class="hx-panel hx-summary" id="summary">
+  <header>
+    <p class="hx-eyebrow">{{ review.repo }} · {{ review.revision }}</p>
+    <h2>Summary</h2>
+  </header>
+  <p>Scope: <span class="hx-mono">{% for s in review.scope %}{{ s }}{% if not loop.last %}, {% endif %}{% endfor %}</span></p>
+  <table>
+    <thead><tr><th scope="col">Kind</th><th scope="col">Findings</th></tr></thead>
+    <tbody>
+{% for c in counts %}
+      <tr><td>{{ c.kind }}</td><td>{{ c.n }}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+{% if review.exceptions_applied %}
+  <h3>Exceptions applied</h3>
+  <ul>
+{% for x in review.exceptions_applied %}
+    <li><span class="hx-mono">{{ x.id }}</span>: {{ x.suppressed }}</li>
+{% endfor %}
+  </ul>
+{% endif %}
+{% if review.not_checked %}
+  <h3>Not checked</h3>
+  <ul>
+{% for n in review.not_checked %}
+    <li>{{ n }}</li>
+{% endfor %}
+  </ul>
+{% endif %}
+  <p class="hx-small">Context read: {% for c in review.context_read %}<span class="hx-mono">{{ c }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+</section>

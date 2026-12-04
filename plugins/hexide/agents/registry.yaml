@@ -1,0 +1,14 @@
+agents:
+  hexide-design-architect:
+    version: 0.1.0
+    path: .claude/agents/hexide-design-architect.md
+    template: plugins/hexide/agents/hexide-design-architect.md.j2
+  hexide-reviewer:
+    version: 0.2.0
+    path: .claude/agents/hexide-reviewer.md
+    template: plugins/hexide/agents/hexide-reviewer.md.j2
+
+skills:
+  hexide-reviewing:
+    depends_on:
+      hexide-reviewer: "0.2.0"

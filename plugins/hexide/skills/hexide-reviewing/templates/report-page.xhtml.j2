@@ -1,0 +1,57 @@
+---
+metadata:
+  name: hexide-report-page
+  description: A standalone XHTML page holding the rendered summary and finding panels of one hexide review.
+required_variables:
+  - page
+  - panels
+---
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ page.title }}</title>
+<style>
+body{margin:0;background:#f4f6f8;color:#16202b;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:clamp(24px,5vw,34px)}h2{margin:0;font-size:20px}h3{margin:8px 0 0;font-size:16px}
+.hx-panel{background:#fff;border:1px solid #d5dbe2;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.hx-violation{border-left:4px solid #a32820}.hx-simplification{border-left:4px solid #1d4aa8}
+.hx-extensibility{border-left:4px solid #14653c}.hx-question{border-left:4px dashed #4a5563}
+.hx-eyebrow{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#4a5563;font-weight:600}
+.hx-mono,.hx-evidence{font-family:ui-monospace,Menlo,monospace}
+.hx-evidence{margin:0;padding:10px;background:#f4f6f8;border-radius:6px;overflow-x:auto;white-space:pre-wrap}
+.hx-small{font-size:13px;color:#3a4553}
+table{border-collapse:collapse}td,th{border:1px solid #d5dbe2;padding:4px 10px;text-align:left}
+nav{display:flex;flex-wrap:wrap;gap:6px}nav a{padding:4px 10px;border:1px solid #d5dbe2;border-radius:6px;background:#fff;text-decoration:none}
+button{font:inherit;font-size:13px;padding:4px 10px;border:1px solid #d5dbe2;border-radius:6px;background:#fff;cursor:pointer}
+p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="hx-eyebrow">hexide review · Generated: {{ page.generated }}</p>
+<h1>{{ page.title }}</h1>
+<nav aria-label="Findings">{% for p in panels %}<a href="#{{ p.anchor }}">{{ p.nav }}</a>{% endfor %}</nav>
+</header>
+{% for p in panels %}
+{{ p.html | safe }}
+{% endfor %}
+<p class="hx-small">{{ page.reply }}</p>
+<p class="hx-small hx-mono">{{ page.foot }}</p>
+</main>
+<script>
+//<![CDATA[
+document.querySelectorAll('button[data-copy]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var panel = b.closest('section');
+    var text = b.dataset.copy === 'json' ? panel.querySelector('.hx-data').textContent : panel.innerText;
+    navigator.clipboard.writeText(text);
+  });
+});
+//]]>
+</script>
+</body>
+</html>
