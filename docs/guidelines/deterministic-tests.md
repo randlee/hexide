@@ -1,6 +1,6 @@
 # Deterministic tests: the flaky-test ban and how to meet it
 
-Status: Approved 5 Dec 2026 by pyr and arch-ai under the owner's rule (approved when both approve). Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after two reviews. The rule for pausing and resuming the clock within one test is with the owner and not yet in this guideline. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
+Status: Approved 5 Dec 2026 by pyr and arch-ai under the owner's rule (approved when both approve). Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after two reviews. The tokio clock-freeze strategies (pause and resume within one test) were added 5 Dec 2026 as a proposal and are not yet approved. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
 
 Hexide: hexagonal architecture (ports and adapters) with onion-style layering, plus four rules: flat layers, data over code, errors as values, one source of truth.
 
@@ -166,6 +166,61 @@ tokio's timers have millisecond resolution and round a deadline up to the next t
 ### One clock everywhere
 
 The paused clock moves only tokio's time: `tokio::time::Instant` and tokio's timers. `std::time::Instant` and the wall clock keep real time. Code tested under a paused clock reads one clock everywhere. A deadline stored as a `std::time::Instant` and compared against `tokio::time::Instant::now().into_std()` mixes the two: one side moves with the paused clock and the other with real time, and the test's result depends on how fast the host is. Store and compare `tokio::time::Instant` throughout, or inject the clock.
+
+### Freezing tokio's clock: which strategy when
+
+tokio's paused clock moves only when a test advances it or when every task is idle; then it jumps to the next timer. A task waiting on real I/O counts as idle, so under a paused clock a hang guard over real I/O fires at once. Each strategy below avoids that in its own case:
+
+| Strategy | Use when | Rule |
+|---|---|---|
+| `#[tokio::test(start_paused = true)]` | a core test: every effect is injected, only timers and channels | the whole test is virtual; never start a process, open a socket or read a pipe in it |
+| Real clock (plain `#[tokio::test]`) | an adapter test: it awaits real I/O | the only timer is `HANG_GUARD`; never pause |
+| Paused window inside a real-clock test (`tokio::time::pause()` … `resume()`) | an adapter test that, after its real handshake, must step through a long timer (an idle timeout, a retry holdoff) | pause only once no task awaits real I/O; resume before starting or awaiting any; a comment names the window and why nothing real is pending |
+| Injected clock (`Now`, `Wait`) | sync code, or code that must not depend on the tokio runtime | as in "time as an injected value" above |
+
+Prefer splitting a test over a paused window: a core test of the timer logic under `start_paused`, and an adapter test of the real handshake on the real clock. Use a paused window only when the timer cannot be reached without the real handshake first.
+
+Facts every strategy relies on:
+
+- `pause()` and `start_paused` need the current-thread runtime (the `#[tokio::test]` default); `pause()` panics on a multi-thread runtime.
+- `advance(d)` moves time and fires due timers, but does not run the tasks they wake. Wait on the event (a join, a channel) under `HANG_GUARD`, never assert right after `advance`.
+- Under a paused clock, `HANG_GUARD` is virtual and costs nothing; on the real clock it is real.
+
+A paused window in an adapter test (tokio 1.54.1; passed 5 of 5 runs):
+
+```rust
+use std::process::Stdio;
+use std::time::Duration;
+use hexide_testing::HANG_GUARD;
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::process::Command;
+
+#[tokio::test] // real clock: the handshake is real I/O
+async fn idles_out_after_the_handshake() {
+    let mut child = Command::new("sh")
+        .args(["-c", "echo ready; cat"])
+        .env_clear()
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    let ready = tokio::time::timeout(HANG_GUARD, lines.next_line()).await;
+    assert_eq!(ready.unwrap().unwrap().as_deref(), Some("ready"));
+
+    // Paused window: the handshake is done and no task awaits the child; only the idle timer runs.
+    tokio::time::pause();
+    let idle = tokio::spawn(tokio::time::sleep(Duration::from_secs(300)));
+    let started = tokio::time::Instant::now();
+    tokio::time::timeout(HANG_GUARD, idle).await.unwrap().unwrap(); // the join is the wait
+    assert!(started.elapsed() >= Duration::from_secs(300)); // virtual time
+    tokio::time::resume(); // before any real I/O
+
+    drop(child.stdin.take()); // end of file stops the child
+    let status = tokio::time::timeout(HANG_GUARD, child.wait()).await;
+    assert!(status.unwrap().unwrap().success());
+}
+```
 
 ## Pattern: a test-only signal where production has none
 
@@ -381,7 +436,7 @@ def test_child_handshakes_then_stops_on_end_of_file():
 - A short real-time bound over a subprocess or other real work (a fixed `timeout=30`, a 30 s wait constant): the only real-time bound is the hang guard.
 - A loop that yields, sleeps or re-reads state until a short timeout, in place of a signal.
 - A deadline in one clock compared with a reading of another.
-- A paused clock (`start_paused`) in a test that awaits real I/O.
+- A paused clock (`start_paused`, or a `pause()` window) in a test while it awaits real I/O.
 - A child process started with the inherited environment.
 - A retry, rerun or quarantine of a failing test; a raised timeout given as a fix.
 - Setting or faking a marker that only the test runner or CI sets, to force a gated test to run outside the job it is gated to.
@@ -418,6 +473,7 @@ A repository runs these gates before review, over test code and core code. Each 
 | DT-5 | `Instant::now` or `SystemTime::now` in core code, outside the injected clock's real implementation |
 | DT-6 | a child `Command` without `env_clear` |
 | DT-7 | a test-hook feature named other than `test-hooks`, or a `HANG_GUARD` defined outside `hexide-testing` |
+| DT-8 | `tokio::time::pause()` with no `resume()` later in the same test, a process, socket or pipe started or awaited between them, or `pause()` or `start_paused` on a multi-thread runtime |
 
 A gate that a plain text search cannot decide (DT-2, DT-3 and DT-4 need to know how a value is used or what a test awaits or starts) is run as a syntax-aware search, never left to a reviewer's reading.
 
