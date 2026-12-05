@@ -423,13 +423,16 @@ A gate that a plain text search cannot decide (DT-3 and DT-4 need to know what a
 
 ## Reporting
 
-The gate report uses the repository's existing report convention under `site/reports/`; this guideline adds no layout, file names or settings. A repository with no convention yet copies sc-lint's integration-evidence report. Whatever the layout, the report:
+The gate report has the shape of sc-lint's integration evidence (`.github/scripts/integration_evidence.py`, templates in `release/integration-evidence/`), the shape every evidence report converges on. How a repository runs its tests does not change; only the report its runner's output is turned into.
 
-- is a permanent record committed with the code, in source form (JSON) and rendered with sc-compose (an HTML page with XHTML panels);
-- has one panel per run (a host, platform or configuration); several runs of the same commit land in the same report;
-- records the commit it checked, its overall PASS or FAIL, and per gate (`DT-<n>`) each hit as `path:line` with the exception id that excuses it;
-- reports a FAIL the same way as a PASS; a run that cannot complete records which gate did not run and why, and is never a PASS.
+- **One folder per report:** `site/reports/<family>/<YYYYMMDDTHHMMSSZ>-v<version>-<sha8>/`, here `<family>` = `deterministic-tests`, committed and pushed with the code as the permanent record.
+- **Source:** `results.json` with the full `commit`, `version`, `status` (PASS or FAIL), `counts` and one entry per check; here a check is a gate `DT-<n>` with each hit as `path:line` and the exception id that excuses it. The runner's raw output is kept beside it.
+- **Rendered:** `sc-compose render --strict` renders `report.html` and one panel per run (a host, platform or configuration) from `results.json`; several runs of the same commit land in the same report. The family's `index.html` and `index.json` are regenerated from `*/results.json`, never edited by hand.
+- A FAIL is reported the same way as a PASS. A run that cannot complete records which check did not run and why, and is never a PASS.
 
 ## Release gating
 
-The release preflight enforces the gate through sc-publish's consumer extension (a `preflight_checks` entry), alongside the repository's existing checks. The check passes when the newest report is PASS for an ancestor of the release commit and nothing that can change the result has changed since (`git diff --quiet <commit> HEAD -- <source and test paths>`). A commit that only fixes publishing (release config, workflows, docs) reuses the existing evidence. When the check fails it says why and names the command that produces the report, so the agent preparing the release knows what to run.
+The release preflight enforces the gate as sc-lint does (`integration_evidence_gate.py`), run through sc-publish's consumer extension (a `preflight_checks` entry) rather than a hand edit of the release workflow. It reads the newest report from git at the release commit and checks status, counts and required files. Two changes to sc-lint's check:
+
+- **Fresh, not identical:** the report's commit must be an ancestor of the release commit with nothing that can change the result changed since (`git diff --quiet <commit> HEAD -- <source and test paths>`). sc-lint requires the same commit, so a publish-only fix (release config, workflows, docs) forces a full rerun; here it reuses the evidence.
+- **Says what to run:** a failing check states why (no report, FAIL, or which path changed since which commit) and names the command that produces the report.
