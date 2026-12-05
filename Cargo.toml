@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = ["crates/hexide-testing"]
+
+[workspace.package]
+version = "0.1.0"
+authors = ["Rand Lee"]
+edition = "2024"
+homepage = "https://github.com/randlee/hexide"
+license = "MIT"
+repository = "https://github.com/randlee/hexide"
+rust-version = "1.98.1"
