@@ -34,10 +34,10 @@ Every wait in a test has a deadline, and the deadline only ends a hung test. It 
 - A failure at the guard reports the state captured so far (output read, signals seen), so a hang can be diagnosed without a rerun.
 - In a core test under a paused or virtual clock, the guard is virtual too and costs nothing. A test that awaits real I/O (a subprocess, a pipe, a socket) runs on the real clock, and there the guard is real (see the next section).
 
-The constant has one source of truth per repository; it is not redefined per crate or per test file.
+The constant has one source of truth: `hexide-testing` (below). It is not redefined per repository, crate or test file.
 
 ```rust
-// The repository's test-support module: the one definition.
+// hexide-testing: the one definition.
 use std::time::Duration;
 
 /// Ends a hung test. Far above any expected duration; never a pass/fail decision on a slow host.
@@ -123,6 +123,7 @@ A paused clock is for core tests only, where every effect is an injected value. 
 Needs tokio's `test-util` feature as a dev-dependency, and `tokio-util` for the cancellation token.
 
 ```rust
+use hexide_testing::HANG_GUARD;
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
@@ -151,12 +152,16 @@ async fn cancel_ends_the_hold_off() {
         async move { hold_off(Duration::from_secs(3600), &cancel).await }
     });
     cancel.cancel();
-    // Under start_paused this 5 s is virtual: a hang guard that costs nothing, not a delay.
-    // Under a real clock, use the repository's hang guard here, never a short real bound.
-    let cancelled = tokio::time::timeout(Duration::from_secs(5), task).await;
+    // The one hang guard. Under start_paused it is virtual and costs nothing; under a real
+    // clock it is real. Never a short bound of its own.
+    let cancelled = tokio::time::timeout(HANG_GUARD, task).await;
     assert!(matches!(cancelled, Ok(Ok(true)))); // the timeout is a deadline, not a delay
 }
 ```
+
+### Reaching a deadline exactly
+
+tokio's timers have millisecond resolution and round a deadline up to the next tick. Advancing a paused clock by exactly the time to a deadline can leave its timer not yet fired. A test that needs the deadline to have passed advances past it (for example to the next whole second), and asserts on the outcome, not on the timer's exact instant.
 
 ### One clock everywhere
 
@@ -166,7 +171,7 @@ The paused clock moves only tokio's time: `tokio::time::Instant` and tokio's tim
 
 A test that must see a state change waits on a signal the code sends, never on a loop that yields or re-reads a counter until a short timeout. Where production code has no such signal and needs none, a minimal hook under `#[cfg(test)]` sends it. The hook is compiled out of release builds, carries no logic and is recorded with its reason.
 
-`#[cfg(test)]` is set only when a crate builds its own unit tests. An integration test in `tests/` links the library built without it, so the hook does not exist there. For an integration test, put the hook behind a non-default cargo feature (for example `test-hooks`) that only the crate's own dev-dependency on itself turns on, or wait on a public signal. Cargo's version 2 resolver does not carry a dev-dependency's features into normal builds, so the hook is still left out of release builds.
+`#[cfg(test)]` is set only when a crate builds its own unit tests. An integration test in `tests/` links the library built without it, so the hook does not exist there. For an integration test, put the hook behind a non-default cargo feature named `test-hooks` (one name in every crate) that only the crate's own dev-dependency on itself turns on, or wait on a public signal. Cargo's version 2 resolver does not carry a dev-dependency's features into normal builds, so the hook is still left out of release builds.
 
 A cfg'd parameter, as in the example, changes the function's signature between builds. A cfg'd field on a struct the code already takes is usually less invasive.
 
@@ -382,6 +387,25 @@ def test_child_handshakes_then_stops_on_end_of_file():
 - Setting or faking a marker that only the test runner or CI sets, to force a gated test to run outside the job it is gated to.
 - An assertion on elapsed real time.
 
-## Open
+## Shared test tools: `hexide-testing`
 
-- Whether projects share a small test-support crate (a virtual clock, a recording sender, a temporary-directory helper). Under default 17 it is justified once the same helper exists in two crates. For async code the runtime's test clock already is that helper. Not decided. Either way, the hang-guard constant has one source of truth per repository.
+Projects share the crate `hexide-testing`, used only as a dev-dependency. It holds test tools for patterns Hexide documents, and nothing else: `HANG_GUARD`, the virtual clock (`Now`, `Wait`, `virtual_time`), guarded waits that report captured state (`recv_guarded`, and `await_guarded` behind its `tokio` feature) and the declared-environment child command (`child`). A helper joins it once the same helper exists in two places (default 17). For async code the runtime's own test clock stays the clock; the crate does not build another.
+
+`HANG_GUARD` comes from `hexide-testing`; a repository does not redefine it. Tools specific to one project's technology (a fixture for its daemon, a benchmark harness) live in that project's own testing crate, built on `hexide-testing`.
+
+## Naming
+
+- The hang guard is `HANG_GUARD`, from `hexide-testing`.
+- The cargo feature that exposes test-only hooks to integration tests is `test-hooks`, in every crate. A crate that offers test tools to its consumers does so in a separate testing crate, not behind a feature of the product crate.
+
+## Preflight gates
+
+A repository runs these checks before review, on test code and core code; each is a plain search, and any hit fails the gate unless it is a documented exception (an adapter test's real handshake):
+
+- `thread::sleep`, `time::sleep` or `time.sleep` in a test, except under a paused or virtual clock.
+- A `Duration` or `timeout=` literal in a test other than `HANG_GUARD`.
+- `recv()`, `join()` or `.await` on a completion with no hang guard.
+- `start_paused` in a test that starts a process, opens a socket or reads a pipe.
+- `Instant::now` or `SystemTime::now` in core code (outside the injected clock's real implementation).
+- A child `Command` without `env_clear`.
+- A test-hook feature named anything other than `test-hooks`, or a local `HANG_GUARD` definition.
