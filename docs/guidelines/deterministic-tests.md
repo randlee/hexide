@@ -395,17 +395,44 @@ Projects share the crate `hexide-testing`, used only as a dev-dependency. It hol
 
 ## Naming
 
-- The hang guard is `HANG_GUARD`, from `hexide-testing`.
-- The cargo feature that exposes test-only hooks to integration tests is `test-hooks`, in every crate. A crate that offers test tools to its consumers does so in a separate testing crate, not behind a feature of the product crate.
+One name per thing, the same in every repository, so a gate hit, an exception and a report line can be matched by name alone:
+
+| Thing | Name |
+|---|---|
+| The hang guard | `HANG_GUARD`, from `hexide-testing` |
+| The cargo feature that exposes test-only hooks to integration tests | `test-hooks`, in every crate |
+| A project's own test tools for its consumers | the crate `<project>-testing`, built on `hexide-testing`; never a feature of the product crate |
+| A preflight gate | `DT-1` to `DT-7` (below); the id never changes and is never reused |
+| An exception to a gate | an entry in `.sc/hexide/exception.yaml` with `rule: deterministic-tests DT-<n>` |
 
 ## Preflight gates
 
-A repository runs these checks before review, on test code and core code; each is a plain search, and any hit fails the gate unless it is a documented exception (an adapter test's real handshake):
+A repository runs these gates before review, over test code and core code. Each is a search; any hit fails its gate unless an exception covers it. An exception is an entry in `.sc/hexide/exception.yaml` (the repository's one list of Hexide exceptions) whose `applies_to` is the file and whose `rule` is `deterministic-tests DT-<n>`, with its `statement`, `reason` and `source`. An inline comment is not an exception. The only exception the guideline expects is an adapter test's real handshake.
 
-- `thread::sleep`, `time::sleep` or `time.sleep` in a test, except under a paused or virtual clock.
-- A `Duration` or `timeout=` literal in a test other than `HANG_GUARD`.
-- `recv()`, `join()` or `.await` on a completion with no hang guard.
-- `start_paused` in a test that starts a process, opens a socket or reads a pipe.
-- `Instant::now` or `SystemTime::now` in core code (outside the injected clock's real implementation).
-- A child `Command` without `env_clear`.
-- A test-hook feature named anything other than `test-hooks`, or a local `HANG_GUARD` definition.
+| Gate | Fails on |
+|---|---|
+| DT-1 | `thread::sleep` or `time.sleep` in a test; `time::sleep` in a test that is not under a paused clock |
+| DT-2 | a duration literal used as a real-time bound in a test (the deadline of a `timeout`, `recv_timeout`, `join` or wait, a `sleep`, a `Popen.wait`/`timeout=` argument), other than `HANG_GUARD`; a duration passed as data under a virtual clock is not a bound |
+| DT-3 | `recv()`, `join()` or a `timeout` over a completion whose deadline is not `HANG_GUARD` |
+| DT-4 | `start_paused` in a test that starts a process, opens a socket or reads a pipe |
+| DT-5 | `Instant::now` or `SystemTime::now` in core code, outside the injected clock's real implementation |
+| DT-6 | a child `Command` without `env_clear` |
+| DT-7 | a test-hook feature named other than `test-hooks`, or a `HANG_GUARD` defined outside `hexide-testing` |
+
+A gate that a plain text search cannot decide (DT-2, DT-3 and DT-4 need to know how a value is used or what a test awaits or starts) is run as a syntax-aware search, never left to a reviewer's reading.
+
+## Reporting
+
+The gate report has the shape of sc-lint's integration evidence (`.github/scripts/integration_evidence.py`, templates in `release/integration-evidence/`), the shape every evidence report converges on. How a repository runs its tests does not change; only the report its runner's output is turned into.
+
+- **One folder per report:** `site/reports/<family>/<YYYYMMDDTHHMMSSZ>-v<version>-<sha8>/`, here `<family>` = `deterministic-tests`, committed and pushed with the code as the permanent record.
+- **Source:** `results.json` with the full `commit`, `version`, `status` (PASS or FAIL), `counts` and one entry per check; here a check is a gate `DT-<n>` with each hit as `path:line` and the exception id that excuses it. The runner's raw output is kept beside it.
+- **Rendered:** `sc-compose render --strict` renders `report.html` and one panel per run (a host, platform or configuration) from `results.json`; several runs of the same commit land in the same report. The family's `index.html` and `index.json` are regenerated from `*/results.json`, never edited by hand.
+- A FAIL is reported the same way as a PASS. A run that cannot complete records which check did not run and why, and is never a PASS.
+
+## Release gating
+
+The release preflight enforces the gate as sc-lint does (`integration_evidence_gate.py`), run through sc-publish's consumer extension (a `preflight_checks` entry) rather than a hand edit of the release workflow. It reads the newest report from git at the release commit and checks status, counts and required files. Two changes to sc-lint's check:
+
+- **Fresh, not identical:** the report's commit must be an ancestor of the release commit with nothing that can change the result changed since (`git diff --quiet <commit> HEAD -- <source and test paths>`). sc-lint requires the same commit, so a publish-only fix (release config, workflows, docs) forces a full rerun; here it reuses the evidence.
+- **Says what to run:** a failing check states why (no report, FAIL, or which path changed since which commit) and names the command that produces the report.
