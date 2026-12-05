@@ -169,24 +169,27 @@ The paused clock moves only tokio's time: `tokio::time::Instant` and tokio's tim
 
 ### Freezing tokio's clock: which strategy when
 
-tokio's paused clock moves only when a test advances it or when every task is idle; then it jumps to the next timer. A task waiting on real I/O counts as idle, so under a paused clock a hang guard over real I/O fires at once. Each strategy below avoids that in its own case:
+tokio's paused clock moves only when a test advances it or when the runtime has nothing to run; then it jumps to the next timer. A future pending on the reactor (a socket, a pipe, a child process) or on another thread counts as nothing to run, so under a paused clock a timer armed beside it fires at once. Each strategy below avoids that in its own case:
 
 | Strategy | Use when | Rule |
 |---|---|---|
-| `#[tokio::test(start_paused = true)]` | a core test: every effect is injected, only timers and channels | the whole test is virtual; never start a process, open a socket or read a pipe in it |
-| Real clock (plain `#[tokio::test]`) | an adapter test: it awaits real I/O | the only timer is `HANG_GUARD`; never pause |
-| Paused window inside a real-clock test (`tokio::time::pause()` … `resume()`) | an adapter test that, after its real handshake, must step through a long timer (an idle timeout, a retry holdoff) | pause only once no task awaits real I/O; resume before starting or awaiting any; a comment names the window and why nothing real is pending |
+| `#[tokio::test(start_paused = true)]` | a core test: effects are injected; timers, channels and synchronous I/O (`std::fs`, a temporary directory, a `std::net` connect) only | no future may pend on real I/O or on a thread of its own while a timer is armed; synchronous I/O and `spawn_blocking` are allowed |
+| Real clock (plain `#[tokio::test]`) | an adapter test: it awaits real I/O | the only timer is `HANG_GUARD`; no pause |
+| Paused window inside a real-clock test (`tokio::time::pause()`) | an adapter test that, after its real handshake, steps through a long timer (an idle timeout, a retry holdoff, a shutdown deadline) | inside the window nothing the result depends on completes through real I/O; `resume()` comes before the test awaits real I/O again; a test may end paused; a comment names the window and what real I/O, if any, is deliberately left pending |
 | Injected clock (`Now`, `Wait`) | sync code, or code that must not depend on the tokio runtime | as in "time as an injected value" above |
 
-Prefer splitting a test over a paused window: a core test of the timer logic under `start_paused`, and an adapter test of the real handshake on the real clock. Use a paused window only when the timer cannot be reached without the real handshake first.
+Prefer splitting a test over a paused window: a core test of the timer logic under `start_paused`, and an adapter test of the real handshake on the real clock. Use a window only when the timer cannot be reached without the real handshake first.
 
-Facts every strategy relies on:
+Facts every strategy relies on (tokio 1.54.1):
 
-- `pause()` and `start_paused` need the current-thread runtime (the `#[tokio::test]` default); `pause()` panics on a multi-thread runtime.
-- `advance(d)` moves time and fires due timers, but does not run the tasks they wake. Wait on the event (a join, a channel) under `HANG_GUARD`, never assert right after `advance`.
-- Under a paused clock, `HANG_GUARD` is virtual and costs nothing; on the real clock it is real.
+- `pause()` needs the current-thread runtime (the `#[tokio::test]` default) and panics on a multi-thread runtime; `start_paused` with `flavor = "multi_thread"` does not compile.
+- `spawn_blocking` holds the paused clock still while its task runs: tokio does not auto-advance until it finishes. Work on a thread of the code's own (`std::thread::spawn`, a writer or reader pool) does not hold it: its timers fire at once. Which of the two the code uses decides which strategy applies.
+- `HANG_GUARD` under a paused clock is virtual: free while the test waits on timers, and it never fires while a `spawn_blocking` task is stuck. It guards nothing in that case; bound the blocking work itself.
+- `advance(d)` fires due timers but does not run the tasks they wake. A positive step waits on the event (a join, a channel) under `HANG_GUARD`; awaiting the join alone auto-advances to the timer, which tokio recommends over `advance`.
+- A negative step ("nothing has happened yet") is asserted only after the code under test has signalled that it is waiting (a test hook, as below), then `advance` short of the deadline and check the signal has not arrived. A check after `yield_now` alone can pass when the code is wrong, because the woken task may not have run.
+- A deadline kept as `std::time::Instant` is safe under a paused clock only when the code converts it once to a `Duration` (its remaining time) and hands that to a tokio timer. Code that reads the std deadline again after a virtual wait, or a test that asserts elapsed std time, mixes the two clocks.
 
-A paused window in an adapter test (tokio 1.54.1; passed 5 of 5 runs):
+A paused window in an adapter test. It is deterministic because the window starts only after the real handshake has completed, no task awaits the child inside it, and the only timer in it is virtual:
 
 ```rust
 use std::process::Stdio;
@@ -473,7 +476,7 @@ A repository runs these gates before review, over test code and core code. Each 
 | DT-5 | `Instant::now` or `SystemTime::now` in core code, outside the injected clock's real implementation |
 | DT-6 | a child `Command` without `env_clear` |
 | DT-7 | a test-hook feature named other than `test-hooks`, or a `HANG_GUARD` defined outside `hexide-testing` |
-| DT-8 | `tokio::time::pause()` with no `resume()` later in the same test, a process, socket or pipe started or awaited between them, or `pause()` or `start_paused` on a multi-thread runtime |
+| DT-8 | real I/O awaited after `tokio::time::pause()` with no `resume()` before it; `pause()` on a multi-thread runtime |
 
 A gate that a plain text search cannot decide (DT-2, DT-3 and DT-4 need to know how a value is used or what a test awaits or starts) is run as a syntax-aware search, never left to a reviewer's reading.
 
