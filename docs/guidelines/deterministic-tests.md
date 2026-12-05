@@ -403,6 +403,7 @@ One name per thing, the same in every repository, so a gate hit, an exception an
 | The cargo feature that exposes test-only hooks to integration tests | `test-hooks`, in every crate |
 | A project's own test tools for its consumers | the crate `<project>-testing`, built on `hexide-testing`; never a feature of the product crate |
 | A preflight gate | `DT-1` to `DT-7` (below); the id never changes and is never reused |
+| A gate report | a run folder `<YYYYMMDDTHHMMSSZ>-<sha8>` under `reports_dir` (below) |
 | An exception to a gate | an entry in `.sc/hexide/exception.yaml` with `rule: deterministic-tests DT-<n>` |
 
 ## Preflight gates
@@ -423,9 +424,10 @@ A gate that a plain text search cannot decide (DT-3 and DT-4 need to know what a
 
 ## Reporting
 
-The gate run produces evidence that is kept with the code it checked:
+The gate report follows the integration-evidence report sc-lint already gates releases on; nothing new is defined:
 
-- Each run renders one XHTML panel per gate with sc-compose: the gate id, PASS or FAIL, every hit as `path:line`, and the exception id that covers each excused hit. A shell page lists the panels with the commit checked and the overall result.
-- The panels and page go in the folder named by `report_dir` under `[deterministic_tests]` in `.sc/hexide/config.toml`, in a subfolder named by the 12-character commit checked: `<report_dir>/<sha12>/`.
-- The report is committed and pushed, and that commit is tagged `evidence/deterministic-tests/<sha12>`. The tag names the commit that was checked, so the evidence for any commit is found by its sha alone.
-- A FAIL is reported the same way as a PASS. A run that cannot complete reports which gate did not run and why; it is never reported as a PASS.
+- **Where:** `reports_dir` in `.sc/hexide/settings.yaml`, default `site/reports/deterministic-tests`, read the same way as plan-anchor's `reports_dir` in `.sc/plan-anchor/settings.yaml`.
+- **One folder per run:** `<reports_dir>/<YYYYMMDDTHHMMSSZ>-<sha8>/`, holding `results.json`, `panel.xhtml` and `report.html`. `results.json` carries the full `commit`, `timestamp`, `status` (PASS or FAIL) and one entry per gate (`DT-<n>`, its status, each hit as `path:line`, and the exception id covering each excused hit).
+- **Rendering:** `sc-compose render --strict` renders `panel.xhtml` from `results.json`, and `report.html` embeds it, as sc-lint's `release/integration-evidence/*.j2` do. The family's `index.html` and `index.json` are regenerated from `*/results.json`, never edited by hand.
+- **Commit tie:** the run folder is committed and pushed with the code. The sha in the folder name and the `commit` in `results.json` tie the evidence to the commit checked; a gate reads it from git at that commit.
+- A FAIL is reported the same way as a PASS. A run that cannot complete records which gate did not run and why; it is never a PASS.
