@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "hexide-testing",
+    "archive_prefix": "hexide-testing",
+    "description": "Test tools for patterns documented by Hexide",
+    "homepage": "https://github.com/randlee/hexide",
+    "license": "MIT",
+    "workspace_toml": "Cargo.toml",
+    "rust_toolchain": "1.98.1"
+  },
+  "release_targets": [
+    {
+      "target": "x86_64-unknown-linux-gnu",
+      "os": "ubuntu-latest",
+      "archive": "tar.gz"
+    }
+  ],
+  "crates": [
+    {
+      "artifact": "hexide-testing",
+      "package": "hexide-testing",
+      "cargo_toml": "crates/hexide-testing/Cargo.toml",
+      "publish": true,
+      "publish_order": 1,
+      "wait_after_publish_seconds": 0,
+      "verify_registry_visibility": true
+    }
+  ],
+  "release_binaries": [],
+  "python_packages": [],
+  "python_distributions": [],
+  "npm_packages": [],
+  "channels": {}
+}
