@@ -403,7 +403,6 @@ One name per thing, the same in every repository, so a gate hit, an exception an
 | The cargo feature that exposes test-only hooks to integration tests | `test-hooks`, in every crate |
 | A project's own test tools for its consumers | the crate `<project>-testing`, built on `hexide-testing`; never a feature of the product crate |
 | A preflight gate | `DT-1` to `DT-7` (below); the id never changes and is never reused |
-| A gate report | `<YYYYMMDDTHHMMSSZ>-<sha8>/` under `reports_dir`, one `panels/<run>.xhtml` per run (below) |
 | An exception to a gate | an entry in `.sc/hexide/exception.yaml` with `rule: deterministic-tests DT-<n>` |
 
 ## Preflight gates
@@ -424,19 +423,13 @@ A gate that a plain text search cannot decide (DT-3 and DT-4 need to know what a
 
 ## Reporting
 
-The gate report follows the evidence reports repositories already keep (sc-lint's integration evidence); nothing new is defined:
+The gate report uses the repository's existing report convention under `site/reports/`; this guideline adds no layout, file names or settings. A repository with no convention yet copies sc-lint's integration-evidence report. Whatever the layout, the report:
 
-- **Where:** `reports_dir` in `.sc/hexide/settings.yaml`, default `site/reports/deterministic-tests`, read the same way as plan-anchor's `reports_dir` in `.sc/plan-anchor/settings.yaml`.
-- **One report per commit checked:** `<reports_dir>/<YYYYMMDDTHHMMSSZ>-<sha8>/` holds `results.json`, `report.html` and `panels/<run>.xhtml`, one panel per run (one host, platform or configuration). A second run of the same commit adds its panel to the same report. `results.json` carries the full `commit`, `timestamp`, overall `status` (PASS or FAIL) and, per run, each gate (`DT-<n>`), its status, each hit as `path:line` and the exception id covering each excused hit.
-- **Rendering:** `sc-compose render --strict` renders each panel and the page from `results.json`. The family's `index.html` and `index.json` are regenerated from `*/results.json`, never edited by hand.
-- **Permanent record:** the report folder, source (`results.json`) and rendered pages alike, is committed and pushed with the code.
-- A FAIL is reported the same way as a PASS. A run that cannot complete records which gate did not run and why; it is never a PASS.
+- is a permanent record committed with the code, in source form (JSON) and rendered with sc-compose (an HTML page with XHTML panels);
+- has one panel per run (a host, platform or configuration); several runs of the same commit land in the same report;
+- records the commit it checked, its overall PASS or FAIL, and per gate (`DT-<n>`) each hit as `path:line` with the exception id that excuses it;
+- reports a FAIL the same way as a PASS; a run that cannot complete records which gate did not run and why, and is never a PASS.
 
 ## Release gating
 
-The release preflight enforces the gate through sc-publish's consumer extension (a `preflight_checks` entry). The check reads the newest report under `reports_dir` from git and passes when:
-
-- its `status` is PASS, its `commit` is an ancestor of the release commit, and
-- nothing that can change the result has changed since: `git diff --quiet <commit> HEAD -- <evidence_inputs>`, with `evidence_inputs` in `.sc/hexide/settings.yaml` (default: the source and test trees and the lockfile; never `site/`, `docs/`, `release/` or `.github/`).
-
-A commit that only fixes publishing (release config, workflows, docs) therefore reuses the existing evidence; the tests are rerun only when the code they cover changed. When the check fails it says why (no report, FAIL, or which input changed since which commit) and names the command that produces the report, so the agent preparing the release knows what to run.
+The release preflight enforces the gate through sc-publish's consumer extension (a `preflight_checks` entry), alongside the repository's existing checks. The check passes when the newest report is PASS for an ancestor of the release commit and nothing that can change the result has changed since (`git diff --quiet <commit> HEAD -- <source and test paths>`). A commit that only fixes publishing (release config, workflows, docs) reuses the existing evidence. When the check fails it says why and names the command that produces the report, so the agent preparing the release knows what to run.
