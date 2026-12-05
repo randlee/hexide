@@ -1,6 +1,6 @@
 # Deterministic tests: the flaky-test ban and how to meet it
 
-Status: Proposed. Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after two reviews; not yet approved. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
+Status: Approved 5 Dec 2026 by pyr and arch-ai under the owner's rule (approved when both approve). Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after two reviews. The rule for pausing and resuming the clock within one test is with the owner and not yet in this guideline. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
 
 Hexide: hexagonal architecture (ports and adapters) with onion-style layering, plus four rules: flat layers, data over code, errors as values, one source of truth.
 
@@ -34,10 +34,10 @@ Every wait in a test has a deadline, and the deadline only ends a hung test. It 
 - A failure at the guard reports the state captured so far (output read, signals seen), so a hang can be diagnosed without a rerun.
 - In a core test under a paused or virtual clock, the guard is virtual too and costs nothing. A test that awaits real I/O (a subprocess, a pipe, a socket) runs on the real clock, and there the guard is real (see the next section).
 
-The constant has one source of truth per repository; it is not redefined per crate or per test file.
+The constant has one source of truth: `hexide-testing` (below). It is not redefined per repository, crate or test file.
 
 ```rust
-// The repository's test-support module: the one definition.
+// hexide-testing: the one definition.
 use std::time::Duration;
 
 /// Ends a hung test. Far above any expected duration; never a pass/fail decision on a slow host.
@@ -123,6 +123,7 @@ A paused clock is for core tests only, where every effect is an injected value. 
 Needs tokio's `test-util` feature as a dev-dependency, and `tokio-util` for the cancellation token.
 
 ```rust
+use hexide_testing::HANG_GUARD;
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 
@@ -151,12 +152,16 @@ async fn cancel_ends_the_hold_off() {
         async move { hold_off(Duration::from_secs(3600), &cancel).await }
     });
     cancel.cancel();
-    // Under start_paused this 5 s is virtual: a hang guard that costs nothing, not a delay.
-    // Under a real clock, use the repository's hang guard here, never a short real bound.
-    let cancelled = tokio::time::timeout(Duration::from_secs(5), task).await;
+    // The one hang guard. Under start_paused it is virtual and costs nothing; under a real
+    // clock it is real. Never a short bound of its own.
+    let cancelled = tokio::time::timeout(HANG_GUARD, task).await;
     assert!(matches!(cancelled, Ok(Ok(true)))); // the timeout is a deadline, not a delay
 }
 ```
+
+### Reaching a deadline exactly
+
+tokio's timers have millisecond resolution and round a deadline up to the next tick. Advancing a paused clock by exactly the time to a deadline can leave its timer not yet fired. A test that needs the deadline to have passed advances past it (for example to the next whole second), and asserts on the outcome, not on the timer's exact instant.
 
 ### One clock everywhere
 
@@ -166,7 +171,7 @@ The paused clock moves only tokio's time: `tokio::time::Instant` and tokio's tim
 
 A test that must see a state change waits on a signal the code sends, never on a loop that yields or re-reads a counter until a short timeout. Where production code has no such signal and needs none, a minimal hook under `#[cfg(test)]` sends it. The hook is compiled out of release builds, carries no logic and is recorded with its reason.
 
-`#[cfg(test)]` is set only when a crate builds its own unit tests. An integration test in `tests/` links the library built without it, so the hook does not exist there. For an integration test, put the hook behind a non-default cargo feature (for example `test-hooks`) that only the crate's own dev-dependency on itself turns on, or wait on a public signal. Cargo's version 2 resolver does not carry a dev-dependency's features into normal builds, so the hook is still left out of release builds.
+`#[cfg(test)]` is set only when a crate builds its own unit tests. An integration test in `tests/` links the library built without it, so the hook does not exist there. For an integration test, put the hook behind a non-default cargo feature named `test-hooks` (one name in every crate) that only the crate's own dev-dependency on itself turns on, or wait on a public signal. Cargo's version 2 resolver does not carry a dev-dependency's features into normal builds, so the hook is still left out of release builds.
 
 A cfg'd parameter, as in the example, changes the function's signature between builds. A cfg'd field on a struct the code already takes is usually less invasive.
 
@@ -382,6 +387,52 @@ def test_child_handshakes_then_stops_on_end_of_file():
 - Setting or faking a marker that only the test runner or CI sets, to force a gated test to run outside the job it is gated to.
 - An assertion on elapsed real time.
 
-## Open
+## Shared test tools: `hexide-testing`
 
-- Whether projects share a small test-support crate (a virtual clock, a recording sender, a temporary-directory helper). Under default 17 it is justified once the same helper exists in two crates. For async code the runtime's test clock already is that helper. Not decided. Either way, the hang-guard constant has one source of truth per repository.
+Projects share the crate `hexide-testing`, used only as a dev-dependency. It holds test tools for patterns Hexide documents, and nothing else: `HANG_GUARD`, the virtual clock (`Now`, `Wait`, `virtual_time`), guarded waits that report captured state (`recv_guarded`, and `await_guarded` behind its `tokio` feature) and the declared-environment child command (`child`). A helper joins it once the same helper exists in two places (default 17). For async code the runtime's own test clock stays the clock; the crate does not build another.
+
+`HANG_GUARD` comes from `hexide-testing`; a repository does not redefine it. Tools specific to one project's technology (a fixture for its daemon, a benchmark harness) live in that project's own testing crate, built on `hexide-testing`.
+
+## Naming
+
+One name per thing, the same in every repository, so a gate hit, an exception and a report line can be matched by name alone:
+
+| Thing | Name |
+|---|---|
+| The hang guard | `HANG_GUARD`, from `hexide-testing` |
+| The cargo feature that exposes test-only hooks to integration tests | `test-hooks`, in every crate |
+| A project's own test tools for its consumers | the crate `<project>-testing`, built on `hexide-testing`; never a feature of the product crate |
+| A preflight gate | `DT-1` to `DT-7` (below); the id never changes and is never reused |
+| An exception to a gate | an entry in `.sc/hexide/exception.yaml` with `rule: deterministic-tests DT-<n>` |
+
+## Preflight gates
+
+A repository runs these gates before review, over test code and core code. Each is a search; any hit fails its gate unless an exception covers it. An exception is an entry in `.sc/hexide/exception.yaml` (the repository's one list of Hexide exceptions) whose `applies_to` is the file and whose `rule` is `deterministic-tests DT-<n>`, with its `statement`, `reason` and `source`. An inline comment is not an exception. The only exception the guideline expects is an adapter test's real handshake.
+
+| Gate | Fails on |
+|---|---|
+| DT-1 | `thread::sleep` or `time.sleep` in a test; `time::sleep` in a test that is not under a paused clock |
+| DT-2 | a duration literal used as a real-time bound in a test (the deadline of a `timeout`, `recv_timeout`, `join` or wait, a `sleep`, a `Popen.wait`/`timeout=` argument), other than `HANG_GUARD`; a duration passed as data under a virtual clock is not a bound |
+| DT-3 | `recv()`, `join()` or a `timeout` over a completion whose deadline is not `HANG_GUARD` |
+| DT-4 | `start_paused` in a test that starts a process, opens a socket or reads a pipe |
+| DT-5 | `Instant::now` or `SystemTime::now` in core code, outside the injected clock's real implementation |
+| DT-6 | a child `Command` without `env_clear` |
+| DT-7 | a test-hook feature named other than `test-hooks`, or a `HANG_GUARD` defined outside `hexide-testing` |
+
+A gate that a plain text search cannot decide (DT-2, DT-3 and DT-4 need to know how a value is used or what a test awaits or starts) is run as a syntax-aware search, never left to a reviewer's reading.
+
+## Reporting
+
+The gate report has the shape of sc-lint's integration evidence (`.github/scripts/integration_evidence.py`, templates in `release/integration-evidence/`), the shape every evidence report converges on. How a repository runs its tests does not change; only the report its runner's output is turned into.
+
+- **One folder per report:** `site/reports/<family>/<YYYYMMDDTHHMMSSZ>-v<version>-<sha8>/`, here `<family>` = `deterministic-tests`, committed and pushed with the code as the permanent record.
+- **Source:** `results.json` with the full `commit`, `version`, `status` (PASS or FAIL), `counts` and one entry per check; here a check is a gate `DT-<n>` with each hit as `path:line` and the exception id that excuses it. The runner's raw output is kept beside it.
+- **Rendered:** `sc-compose render --strict` renders `report.html` and one panel per run (a host, platform or configuration) from `results.json`; several runs of the same commit land in the same report. The family's `index.html` and `index.json` are regenerated from `*/results.json`, never edited by hand.
+- A FAIL is reported the same way as a PASS. A run that cannot complete records which check did not run and why, and is never a PASS.
+
+## Release gating
+
+The release preflight enforces the gate as sc-lint does (`integration_evidence_gate.py`), run through sc-publish's consumer extension (a `preflight_checks` entry) rather than a hand edit of the release workflow. It reads the newest report from git at the release commit and checks status, counts and required files. Two changes to sc-lint's check:
+
+- **Fresh, not identical:** the report's commit must be an ancestor of the release commit with nothing that can change the result changed since (`git diff --quiet <commit> HEAD -- <source and test paths>`). sc-lint requires the same commit, so a publish-only fix (release config, workflows, docs) forces a full rerun; here it reuses the evidence.
+- **Says what to run:** a failing check states why (no report, FAIL, or which path changed since which commit) and names the command that produces the report.
