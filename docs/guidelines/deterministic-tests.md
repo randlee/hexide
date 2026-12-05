@@ -1,6 +1,6 @@
 # Deterministic tests: the flaky-test ban and how to meet it
 
-Status: Proposed. Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after two reviews; not yet approved. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
+Status: Approved 5 Dec 2026 by pyr and arch-ai under the owner's rule (approved when both approve). Drafted 30 Nov 2026 from the owner's direction and revised 1 Dec 2026 after two reviews. The rule for pausing and resuming the clock within one test is with the owner and not yet in this guideline. The seven Rust examples were compiled and their seven tests run together (Rust 2021, tokio 1.54.1, tokio-util 0.7.20); the two Python examples and their three tests were run with Python 3.14.
 
 Hexide: hexagonal architecture (ports and adapters) with onion-style layering, plus four rules: flat layers, data over code, errors as values, one source of truth.
 
