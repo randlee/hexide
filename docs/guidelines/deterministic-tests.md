@@ -412,14 +412,14 @@ A repository runs these gates before review, over test code and core code. Each 
 | Gate | Fails on |
 |---|---|
 | DT-1 | `thread::sleep` or `time.sleep` in a test; `time::sleep` in a test that is not under a paused clock |
-| DT-2 | a `Duration` or `timeout=` literal in a test, other than `HANG_GUARD` |
+| DT-2 | a duration literal used as a real-time bound in a test (the deadline of a `timeout`, `recv_timeout`, `join` or wait, a `sleep`, a `Popen.wait`/`timeout=` argument), other than `HANG_GUARD`; a duration passed as data under a virtual clock is not a bound |
 | DT-3 | `recv()`, `join()` or a `timeout` over a completion whose deadline is not `HANG_GUARD` |
 | DT-4 | `start_paused` in a test that starts a process, opens a socket or reads a pipe |
 | DT-5 | `Instant::now` or `SystemTime::now` in core code, outside the injected clock's real implementation |
 | DT-6 | a child `Command` without `env_clear` |
 | DT-7 | a test-hook feature named other than `test-hooks`, or a `HANG_GUARD` defined outside `hexide-testing` |
 
-A gate that a plain text search cannot decide (DT-3 and DT-4 need to know what a test awaits or starts) is run as a syntax-aware search, never left to a reviewer's reading.
+A gate that a plain text search cannot decide (DT-2, DT-3 and DT-4 need to know how a value is used or what a test awaits or starts) is run as a syntax-aware search, never left to a reviewer's reading.
 
 ## Reporting
 
