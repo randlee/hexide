@@ -17,3 +17,10 @@ jobs:
       - run: cargo test --workspace --locked
       - run: cargo test --workspace --all-features --locked
       - run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.98.1
+      - run: cargo install sc-compose --version 1.9.0 --locked
+      - run: python3 -m unittest discover -s plugins/hexide/tests

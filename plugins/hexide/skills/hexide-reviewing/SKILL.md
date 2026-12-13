@@ -30,7 +30,7 @@ If it isn't installed, read `references/installation-and-troubleshooting.md` bef
 |---|---|---|
 | Review a scope | `hexide-reviewer` | Fenced JSON with the findings, the exceptions applied, and what wasn't checked |
 
-Use the Agent Runner to invoke `hexide-reviewer`, as defined in `.claude/agents/registry.yaml`, with these parameters:
+Use the Agent Runner to invoke `hexide-reviewer` (listed as `hexide:hexide-reviewer` when installed as a plugin), as defined in `${CLAUDE_PLUGIN_ROOT}/agents/registry.yaml`, with these parameters:
 - `repo_root`: the repository checkout;
 - `revision`: the commit to review (`git rev-parse HEAD` unless the user names another);
 - `scope`: the crates, paths or plan file the user asked about;
@@ -42,7 +42,7 @@ Use the Agent Runner to invoke `hexide-reviewer`, as defined in `.claude/agents/
 2. Invoke `hexide-reviewer`. If the JSON is unfenced or malformed, or `success` is false, report the error code and stop.
 3. Save the JSON to a temporary file and render the report:
    ```bash
-   python3 "<this skill's directory>/scripts/hexide_report.py" --review <review.json> --repo <repo_root>
+   python3 "${CLAUDE_SKILL_DIR}/scripts/hexide_report.py" --review <review.json> --repo <repo_root>
    ```
    The report goes to `reports_dir` from `.sc/hexide/settings.yaml`; `references/report.md` explains naming, sources and the index.
 4. Tell the user:

@@ -6,6 +6,15 @@ description: Installing and finding sc-compose and Python for the hexide-reviewi
 
 # Installation and troubleshooting
 
+## Install the plugin
+
+```
+/plugin marketplace add randlee/hexide
+/plugin install hexide@hexide
+```
+
+sc-compose is still needed at run time to render the report.
+
 ## Check first
 
 ```bash
@@ -45,7 +54,7 @@ Claude Code's bash inherits a minimal PATH that can miss `~/.cargo/bin` and Home
 python3 -m unittest discover -s plugins/hexide/tests
 ```
 
-This renders both agents from their templates and renders the example review as a report. All four tests must pass.
+This renders both agents from their templates, checks the committed agents against a fresh render, and renders the example review as a report. All five tests must pass.
 
 ## Known issues
 
