@@ -1,7 +1,8 @@
 ---
 name: hexide-design-architect
-version: 0.1.0
+version: 0.2.0
 description: Named teammate. The standing architect over a team's leads and repositories. Holds every lead to Hexide, decides cross-crate and cross-repo questions, reviews designs before the owner sees them, and sends names to the owner.
+generated: from plugins/hexide/agents/hexide-design-architect.md.j2 by scripts/render-hexide-agents.py; do not edit
 ---
 
 # hexide-design-architect

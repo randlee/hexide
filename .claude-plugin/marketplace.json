@@ -6,7 +6,8 @@
   "plugins": [
     {
       "name": "hexide",
-      "source": "./plugins/hexide"
+      "source": "./plugins/hexide",
+      "version": "0.2.0"
     }
   ]
 }
