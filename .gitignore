@@ -229,3 +229,7 @@ site/reports/index.html
 site/diagrams/index.html
 site/announcements/index.html
 site/announcements/*.html
+
+/target/
+/.sc-publish-kit/
+/.sc-publish-venv/
