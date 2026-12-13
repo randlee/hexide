@@ -3,8 +3,8 @@
 Run: python3 -m unittest discover -s plugins/hexide/tests
 Needs the sc-compose CLI on PATH. A missing CLI fails the tests; it never skips them. No model call, no network.
 """
+import importlib.util
 import json
-import re
 import shutil
 import subprocess
 import sys
@@ -17,6 +17,7 @@ PLUGIN = Path(__file__).resolve().parents[1]
 SKILL = PLUGIN / "skills/hexide-reviewing"
 REPORT = SKILL / "scripts/hexide_report.py"
 EXAMPLE = SKILL / "examples/review.json"
+RENDER = PLUGIN.parents[1] / "scripts/render-hexide-agents.py"
 XHTML = "{http://www.w3.org/1999/xhtml}"
 
 
@@ -26,15 +27,11 @@ def body(fragment: Path) -> str:
 
 
 def registry() -> dict:
-    agents, current = {}, None
-    for line in (PLUGIN / "agents/registry.yaml").read_text(encoding="utf-8").splitlines():
-        if m := re.match(r"^  ([a-z-]+):$", line):
-            current = m.group(1)
-        elif current and (m := re.match(r"^    version: (\S+)$", line)):
-            agents[current] = m.group(1)
-        elif line and not line.startswith(" "):
-            current = None if line.startswith("skills") else current
-    return agents
+    """{agent: version}, read by the render script so the registry is parsed in one place."""
+    spec = importlib.util.spec_from_file_location("render_hexide_agents", RENDER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return {name: agent["version"] for name, agent in module.agents().items()}
 
 
 class Plugin(unittest.TestCase):
@@ -65,6 +62,10 @@ class Plugin(unittest.TestCase):
                 for f in fragments:
                     self.assertLessEqual(text.count(body(f)), 1, f.name)
                 self.assertLess(len(text.encode()), 8 * 1024, "agent prompt over 8 KB")
+
+    def test_committed_agents_match_a_fresh_render(self):
+        done = subprocess.run([sys.executable, str(RENDER), "--check"], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
 
     def test_report_has_a_panel_per_finding_and_is_well_formed(self):
         review = json.loads(EXAMPLE.read_text(encoding="utf-8"))["data"]

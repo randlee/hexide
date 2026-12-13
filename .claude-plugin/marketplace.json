@@ -1,0 +1,12 @@
+{
+  "name": "hexide",
+  "owner": {
+    "name": "randlee"
+  },
+  "plugins": [
+    {
+      "name": "hexide",
+      "source": "./plugins/hexide"
+    }
+  ]
+}
