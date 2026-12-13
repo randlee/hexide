@@ -2,7 +2,6 @@
 name: hexide-reviewer
 version: 0.2.0
 description: Read-only Hexide review of one scope at one revision. Returns fenced JSON findings, each with file, line, quoted evidence, rule and fix.
-generated: from plugins/hexide/agents/hexide-reviewer.md.j2 by scripts/render-hexide-agents.py; do not edit
 ---
 
 # hexide-reviewer
