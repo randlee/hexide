@@ -1,4 +1,4 @@
-"""The hexide plugin: each agent has its frontmatter and sections, and a review renders as a well-formed report.
+"""The hexide plugin: agents carry the shared fragments unchanged, and a review renders as a well-formed report.
 
 Run: python3 -m unittest discover -s plugins/hexide/tests
 Needs the sc-compose CLI on PATH. A missing CLI fails the tests; it never skips them. No model call, no network.
@@ -18,6 +18,11 @@ SKILL = PLUGIN / "skills/hexide-reviewing"
 REPORT = SKILL / "scripts/hexide_report.py"
 EXAMPLE = SKILL / "examples/review.json"
 XHTML = "{http://www.w3.org/1999/xhtml}"
+
+
+def body(fragment: Path) -> str:
+    """A fragment's text without its sc-compose frontmatter."""
+    return fragment.read_text(encoding="utf-8").split("---\n", 2)[2].strip()
 
 
 def registry() -> dict:
@@ -43,7 +48,8 @@ class Plugin(unittest.TestCase):
                               capture_output=True, text=True)
         return done.returncode, json.loads(done.stdout)
 
-    def test_agents_have_frontmatter_and_sections(self):
+    def test_agents_carry_each_fragment_once(self):
+        fragments = sorted((PLUGIN / "fragments").glob("*.md"))
         for name, version in registry().items():
             with self.subTest(agent=name):
                 text = (PLUGIN / f"agents/{name}.md").read_text(encoding="utf-8")
@@ -51,6 +57,9 @@ class Plugin(unittest.TestCase):
                 for section in ("## Purpose", "## Inputs", "## Execution Steps", "## Output Format",
                                 "## Error Handling", "## Constraints"):
                     self.assertIn(section, text)
+                self.assertEqual(text.count(body(PLUGIN / "fragments/hexide-definition.md")), 1)
+                for f in fragments:
+                    self.assertLessEqual(text.count(body(f)), 1, f.name)
                 self.assertLess(len(text.encode()), 8 * 1024, "agent prompt over 8 KB")
 
     def test_report_has_a_panel_per_finding_and_is_well_formed(self):
