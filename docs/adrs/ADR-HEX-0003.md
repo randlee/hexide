@@ -34,7 +34,7 @@ Converting a library's error values into exceptions at the binding boundary adds
 1. A language binding is a driving adapter (ADR-HEX-0001). It converts values and holds no error logic.
 2. A fallible binding function returns the library's result as a value: `T | <Error>` in Python, where `<Error>` is the library's one error type exposed as a single class.
 3. The error class carries the library error unchanged: its stable code, message, details, hints and cause chain. The binding does not reword, reclassify or rebuild it.
-4. The binding raises no exception for a failure that the library reports as an error value. Python's own exceptions stay where Python raises them, such as interpreter faults, and a panic stays a bug.
+4. The binding raises no exception for a library failure. A panic is still a bug, but every driving adapter catches it at its boundary and returns it as the same error document, with the library's internal-error code. A CLI and a binding therefore give the same result for a panic. Only failures the library never observes, such as an interrupt from the user or the interpreter running out of memory, stay outside the error value.
 5. When the binding receives an argument of the wrong type, it passes the value to the library's own conversion and returns that conversion's error value. It adds no binding-side check that duplicates a library check.
 6. The type stubs declare each fallible function's return type as `T | <Error>`, so type checkers enforce the check.
 7. A binding has no table that maps error classes to exception types.
