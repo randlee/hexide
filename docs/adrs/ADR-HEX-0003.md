@@ -38,10 +38,11 @@ Converting a library's error values into exceptions at the binding boundary adds
 5. When the binding receives an argument of the wrong type, it passes the value to the library's own conversion and returns that conversion's error value. It adds no binding-side check that duplicates a library check.
 6. The type stubs declare each fallible function's return type as `T | <Error>`, so type checkers enforce the check.
 7. A binding has no table that maps error classes to exception types.
+8. The error is one data shape, with one serialised form owned by the error type. Every driving adapter emits that same document: a CLI's `--json` error, a binding's error value (its fields and its JSON form) and an HTTP error body are identical for the same failure. An adapter that replaces another, such as a CLI rewritten in Python, gives the same data. No adapter formats or reshapes the error.
 
 ### Consequences
 
-- Error detail is the same in every binding and in the library.
+- Error detail is the same in every adapter and in the library. A CLI, a binding and an HTTP surface give the same error document for the same failure.
 - A typed caller cannot use an error result as a value without a type-checker error.
 - An untyped caller that ignores the check passes the error value along, and the failure shows up later. Bindings document this.
 - Moving an existing binding from exceptions to returned errors breaks its callers, so it ships as a breaking release.
