@@ -323,7 +323,7 @@ They stay deterministic the same way:
 - The only timer is the hang guard. A fixed short timeout over a real process is a real-time dependency.
 - They run on the real clock, never under a paused one: a paused clock advances past a task waiting on real I/O, and the guard fires at once.
 - The child's environment and paths are built by the test, as above.
-- To run a child to completion, `hexide-testing`'s `output_guarded` returns its status, stdout and stderr with the hang guard as the only deadline. On a hang it kills and reaps the child and fails with the output captured so far. A descendant that keeps a pipe open after the child exits fails at the guard too; it is not killed.
+- To run a child to completion, `hexide-testing`'s `output_guarded` returns its status, stdout and stderr with the hang guard as the only deadline. On unix it starts the child in its own process group. On a hang it kills the child and its descendants (the process group on unix, the process tree on Windows), reaps the child and fails with the output captured so far. A descendant that keeps a pipe open after the child exits fails at the guard too; it is not killed.
 
 ```rust
 use hexide_testing::{child, declared_env, output_guarded};

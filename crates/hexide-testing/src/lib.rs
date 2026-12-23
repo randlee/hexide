@@ -213,12 +213,15 @@ pub fn gate() -> (GatePass, GateControl) {
 
 /// Runs `command` to completion and returns its exit status and output, with
 /// the hang guard as the only deadline. Standard input is closed; output and
-/// error are captured.
+/// error are captured. On unix the child starts in its own process group, so
+/// the hang path kills the child and every descendant still in that group.
 ///
 /// # Panics
 ///
 /// When the program cannot start, or when it is still running after
-/// [`HANG_GUARD`]: then the process is killed and reaped, and the panic reports
+/// [`HANG_GUARD`]: then the process and its descendants are killed (on unix,
+/// its process group; on Windows, its process tree), the child is reaped, and
+/// the panic reports
 /// `captured` and the output read so far.
 pub fn output_guarded(command: Command, captured: &dyn Debug) -> Output {
     output_within(
@@ -241,6 +244,8 @@ fn output_within(
     hung: impl FnOnce(&Receiver<()>) -> bool + Send + 'static,
     captured: &dyn Debug,
 ) -> Output {
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
     let mut process = command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -319,9 +324,14 @@ fn take(buffer: &Arc<Mutex<Vec<u8>>>) -> Vec<u8> {
 
 /// Hang path only: ends the process the guard gave up on.
 fn kill_tree(pid: u32) {
-    let pid = pid.to_string();
+    // On unix the child leads its own process group (pgid == pid): the negative
+    // pid signals the whole group.
     #[cfg(unix)]
-    let _ = Command::new("kill").args(["-KILL", &pid]).status();
+    let _ = Command::new("kill")
+        .args(["-KILL", "--", &format!("-{pid}")])
+        .status();
+    #[cfg(windows)]
+    let pid = pid.to_string();
     #[cfg(windows)]
     let _ = Command::new("taskkill")
         .args(["/PID", &pid, "/T", "/F"])
@@ -496,21 +506,24 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    #[should_panic(
-        expected = "hang guard: process still running at its guard; captured \"sleeper\"; stdout \"started\\n\""
-    )]
-    fn output_within_kills_a_hung_process_and_reports_its_output() {
-        // The child signals through a FIFO once its output is written; the
-        // watchdog declares the hang on that event, never on a clock.
-        let fifo = std::env::temp_dir().join(format!("hexide-testing-{}.fifo", std::process::id()));
+    fn output_within_kills_a_hung_process_group_and_reports_its_output() {
+        // The child starts a descendant that holds stdout, records its pid,
+        // prints, then signals through a FIFO; the watchdog declares the hang
+        // on that event, never on a clock.
+        let base = std::env::temp_dir().join(format!("hexide-testing-{}-hung", std::process::id()));
+        let fifo = base.with_extension("fifo");
+        let pid_file = base.with_extension("pid");
         let _ = std::fs::remove_file(&fifo);
         let made = Command::new("mkfifo").arg(&fifo).status();
         assert!(made.is_ok_and(|status| status.success()), "mkfifo failed");
         let mut command = child("/bin/sh", &declared_env(&["PATH"]));
-        // `exec` makes the sleep the child itself, so the kill closes the pipes.
         command
-            .args(["-c", "echo started; : > \"$0\"; exec sleep 600"])
-            .arg(&fifo);
+            .args([
+                "-c",
+                "sleep 600 & echo $! > \"$1\"; echo started; : > \"$0\"; exec sleep 600",
+            ])
+            .arg(&fifo)
+            .arg(&pid_file);
         let signal = fifo.clone();
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             output_within(
@@ -521,9 +534,35 @@ mod tests {
             )
         }));
         let _ = std::fs::remove_file(&fifo);
-        if let Err(payload) = result {
-            std::panic::resume_unwind(payload);
+        let pid = std::fs::read_to_string(&pid_file).unwrap_or_default();
+        let _ = std::fs::remove_file(&pid_file);
+        let pid = pid.trim().to_string();
+        assert!(
+            !pid.is_empty(),
+            "the child did not record the descendant pid"
+        );
+        // The readers saw end of file, so the descendant has exited; it may
+        // still be an unreaped zombie of init, which `ps` shows as state Z.
+        let state = Command::new("ps")
+            .args(["-o", "stat=", "-p", &pid])
+            .output();
+        let state = state.map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string());
+        let alive = state
+            .as_deref()
+            .is_ok_and(|state| !state.is_empty() && !state.starts_with('Z'));
+        if alive {
+            let _ = Command::new("kill").args(["-KILL", &pid]).status(); // never leak it
         }
+        assert!(!alive, "descendant {pid} survived the hang kill: {state:?}");
+        let payload = result.expect_err("expected the hang guard to fail");
+        let message = payload
+            .downcast_ref::<String>()
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(
+            message,
+            "hang guard: process still running at its guard; captured \"sleeper\"; stdout \"started\\n\"; stderr \"\""
+        );
     }
 
     #[cfg(unix)]

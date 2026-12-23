@@ -21,8 +21,9 @@ Shared by sc-runtime's crates and by consumers; use it only as a dev-dependency.
   none; the code passes the gate, the test waits for it, checks state and
   releases it. Nothing sleeps or polls.
 - `output_guarded`: run a command to completion and return its status and
-  output, with the hang guard as the only deadline; a hung child is killed and
-  reaped and the failure reports the output read so far.
+  output, with the hang guard as the only deadline. On unix the child gets its
+  own process group; a hung child and its descendants are killed, the child is
+  reaped, and the failure reports the output read so far.
 - `HangGuard`: an OS-clock scope watchdog for tests that advance tokio time or
   block native threads; expiry aborts the test process and never decides a
   normal outcome.
