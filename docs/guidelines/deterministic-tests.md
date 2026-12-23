@@ -94,7 +94,7 @@ The clock and the wait are one injected value and both are virtual. An injected 
 
 ## Pattern: cancellation as an event (sync)
 
-A cancel is a signal the waiter is blocked on, not a flag polled between sleeps. The test cancels and then joins; it never sleeps to "give the thread time".
+A cancel is a signal the waiter is blocked on, not a flag polled between sleeps. The test cancels and then joins; it never sleeps to "give the thread time". `hexide-testing`'s `join_guarded` is that join with the hang guard as its only deadline: a hung thread fails the test and reports the captured state, and a panic in the thread is resumed in the test.
 
 ```rust
 use std::sync::mpsc;
@@ -110,7 +110,7 @@ fn cancel_ends_the_wait_at_once() {
     let (tx, rx) = mpsc::channel();
     let worker = std::thread::spawn(move || wait_or_cancel(&rx, Duration::from_secs(3600)));
     tx.send(()).unwrap();
-    assert!(worker.join().unwrap()); // the join is the wait; no sleep
+    assert!(hexide_testing::join_guarded(worker, &"waiter")); // the join is the wait; no sleep
 }
 ```
 
@@ -235,12 +235,14 @@ A cfg'd parameter, as in the example, changes the function's signature between b
 
 Under default 17 the hook is not an abstraction: it is not a trait or a wrapper, it has no second implementation, and it needs no test of its own. It is the code under test reporting an event.
 
+Where the test must also hold the code at that point while it checks state, `hexide-testing`'s `gate()` gives both sides: the code calls `GatePass::pass` from its hook, the test calls `GateControl::wait_entered`, checks state, then `GateControl::release`. Nothing sleeps or polls. The example below needs only the one-way signal, so a channel is enough.
+
 ```rust
 use std::sync::mpsc;
 use std::thread;
 
 #[cfg(test)]
-use crate::test_support::HANG_GUARD;
+use hexide_testing::recv_guarded;
 
 /// Starts a worker that sums the jobs it receives. Production has no per-job signal.
 pub fn spawn_worker(
@@ -264,7 +266,7 @@ fn each_job_is_processed() {
     let (tx, processed) = mpsc::channel();
     let worker = spawn_worker(rx, tx);
     jobs.send(7).unwrap();
-    assert_eq!(processed.recv_timeout(HANG_GUARD), Ok(7)); // wait on the signal; never spin
+    assert_eq!(recv_guarded(&processed, &"job 7"), 7); // wait on the signal; never spin
     drop(jobs);
     assert_eq!(worker.join().unwrap(), 7);
 }
@@ -287,18 +289,11 @@ fn an_empty_value_is_absent() {
 }
 ```
 
-A child process inherits the parent's environment unless it is told not to, so the same rule covers the children code starts: clear the inherited environment and pass the declared one explicitly. Otherwise a change on the host, such as a different default toolchain after an update, leaks into the child and into the result.
+A child process inherits the parent's environment unless it is told not to, so the same rule covers the children code starts: clear the inherited environment and pass the declared one explicitly. Otherwise a change on the host, such as a different default toolchain after an update, leaks into the child and into the result. `hexide-testing`'s `child` builds that command; `declared_env` takes the names the test lists, and only those, from the test process when the child needs a host value such as `PATH`.
 
 ```rust
 use std::collections::BTreeMap;
-use std::process::Command;
-
-/// Builds a child's command with exactly the environment passed in; nothing is inherited.
-pub fn child(program: &str, environment: &BTreeMap<String, String>) -> Command {
-    let mut command = Command::new(program);
-    command.env_clear().envs(environment);
-    command
-}
+use hexide_testing::{child, declared_env};
 
 #[test]
 fn the_child_sees_only_the_declared_environment() {
@@ -307,6 +302,12 @@ fn the_child_sees_only_the_declared_environment() {
     let command = child("tool", &environment);
     let envs: Vec<_> = command.get_envs().collect();
     assert_eq!(envs, [(OsStr::new("PATH"), Some(OsStr::new("/usr/bin")))]);
+}
+
+#[test]
+fn the_tool_runs_with_only_path() {
+    let command = child("tool", &declared_env(&["PATH"]));
+    // ...
 }
 ```
 
@@ -322,6 +323,19 @@ They stay deterministic the same way:
 - The only timer is the hang guard. A fixed short timeout over a real process is a real-time dependency.
 - They run on the real clock, never under a paused one: a paused clock advances past a task waiting on real I/O, and the guard fires at once.
 - The child's environment and paths are built by the test, as above.
+- To run a child to completion, `hexide-testing`'s `output_guarded` returns its status, stdout and stderr with the hang guard as the only deadline. On unix it starts the child in its own process group. On a hang it kills the child and its descendants (the process group on unix, the process tree on Windows), reaps the child and fails with the output captured so far. A descendant that keeps a pipe open after the child exits fails at the guard too; it is not killed.
+
+```rust
+use hexide_testing::{child, declared_env, output_guarded};
+
+#[test]
+fn the_tool_reports_its_version() {
+    let mut command = child("tool", &declared_env(&["PATH"]));
+    command.arg("--version");
+    let output = output_guarded(command, &"tool --version");
+    assert!(output.status.success());
+}
+```
 
 The second Python example below shows the pattern; it applies the same way in Rust.
 
@@ -447,7 +461,7 @@ def test_child_handshakes_then_stops_on_end_of_file():
 
 ## Shared test tools: `hexide-testing`
 
-Projects share the crate `hexide-testing`, used only as a dev-dependency. It holds test tools for patterns Hexide documents, and nothing else: `HANG_GUARD`, the virtual clock (`Now`, `Wait`, `virtual_time`), guarded waits that report captured state (`recv_guarded`, and `await_guarded` behind its `tokio` feature) and the declared-environment child command (`child`). A helper joins it once the same helper exists in two places (default 17). For async code the runtime's own test clock stays the clock; the crate does not build another.
+Projects share the crate `hexide-testing`, used only as a dev-dependency. It holds test tools for patterns Hexide documents, and nothing else: `HANG_GUARD`, the virtual clock (`Now`, `Wait`, `virtual_time`), the failure-only scope watchdog (`HangGuard`), guarded waits that report captured state (`recv_guarded`, `join_guarded`, `output_guarded`, and `await_guarded` behind its `tokio` feature), the test-only signal (`gate`, `GatePass`, `GateControl`) and the declared-environment child command (`child`, `declared_env`). A helper joins it once the same helper exists in two places (default 17). For async code the runtime's own test clock stays the clock; the crate does not build another.
 
 `HANG_GUARD` comes from `hexide-testing`; a repository does not redefine it. Tools specific to one project's technology (a fixture for its daemon, a benchmark harness) live in that project's own testing crate, built on `hexide-testing`.
 
