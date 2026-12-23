@@ -528,19 +528,47 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    #[should_panic(
-        expected = "hang guard: thread still running after 0ns; captured \"reading child output: a descendant still holds the pipe\""
-    )]
     fn output_within_fails_at_the_reader_guard_when_a_descendant_holds_the_pipe() {
         // The child exits at once; its background sleep keeps stdout open, so
-        // the readers cannot finish. The watchdog waits for the exit event.
+        // the readers cannot finish. The watchdog waits for the exit event. The
+        // child writes the sleep's pid to a file before it exits, so the file is
+        // complete when the reader guard fails, and the test kills exactly it.
+        let pid_file = std::env::temp_dir().join(format!(
+            "hexide-testing-{}-descendant.pid",
+            std::process::id()
+        ));
         let mut command = child("/bin/sh", &declared_env(&["PATH"]));
-        command.args(["-c", "sleep 600 & echo done"]);
-        output_within(
-            command,
-            Duration::ZERO,
-            |done| done.recv().is_err(),
-            &"background",
+        command
+            .args(["-c", "sleep 600 & echo $! > \"$0\"; echo done"])
+            .arg(&pid_file);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            output_within(
+                command,
+                Duration::ZERO,
+                |done| done.recv().is_err(),
+                &"background",
+            )
+        }));
+        let pid = std::fs::read_to_string(&pid_file).unwrap_or_default();
+        let _ = std::fs::remove_file(&pid_file);
+        let pid = pid.trim();
+        assert!(
+            !pid.is_empty(),
+            "the child did not record the descendant pid"
+        );
+        let killed = Command::new("kill").args(["-KILL", pid]).status();
+        assert!(
+            killed.is_ok_and(|status| status.success()),
+            "kill {pid} failed"
+        );
+        let payload = result.expect_err("expected the reader guard to fail");
+        let message = payload
+            .downcast_ref::<String>()
+            .cloned()
+            .unwrap_or_default();
+        assert_eq!(
+            message,
+            "hang guard: thread still running after 0ns; captured \"reading child output: a descendant still holds the pipe\""
         );
     }
 }
