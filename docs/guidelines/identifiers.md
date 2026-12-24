@@ -40,17 +40,19 @@ A library has one identifier type. It does not depend on a ULID library and a UU
 | Item | Will anyone ever care when it was created? | Identifier |
 |---|---|---|
 | A measurement, a result, a record, a job, a session | yes | ULID |
-| An exception instance | yes: when it happened is the first thing asked | ULID |
+| A thrown exception for a real-time error | yes: when it happened is the first thing asked | ULID |
 | A configuration or a setup someone built | yes | ULID |
 | A value an external protocol defines as a UUID | not ours to decide | UUID, by cast at the adapter |
 
 A UUID chosen because the answer is "no" states the reason beside it. "Nobody asked for the time yet" is not that reason.
 
-## Exceptions
+## Thrown exceptions
 
-Errors are values, and code does not panic or unwrap. This section is about the cases where an exception is allowed.
+Hexide avoids thrown exceptions: errors are values, and code never unwraps without a documented reason. Throwing stays the rare case.
 
-- **The log takes its time from the ULID.** When an allowed exception is logged, the timestamp in the log is based on the exception's ULID, which stamps the time it was created, not on the time the logging call ran.
+Within that, throwing an exception that contains a ULID is a rarely used but important strategy: it stamps a time on a real-time error at the moment it occurs, wherever the exception is finally caught and logged.
+
+- **The log takes its time from the ULID.** When such an exception is logged, the timestamp in the log is based on the exception's ULID, which stamps the time it was created, not on the time the logging call ran.
 - **A more specific exception keeps the ULID of the one it came from.** When an exception is converted into a more specific exception, the derived one uses the ULID of the base and does not take a new one.
 
 ## What is not an identifier
