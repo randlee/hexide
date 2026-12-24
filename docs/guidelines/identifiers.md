@@ -40,20 +40,18 @@ A library has one identifier type. It does not depend on a ULID library and a UU
 | Item | Will anyone ever care when it was created? | Identifier |
 |---|---|---|
 | A measurement, a result, a record, a job, a session | yes | ULID |
-| An error or exception instance | yes: when it happened is the first thing asked | ULID |
+| An exception instance | yes: when it happened is the first thing asked | ULID |
 | A configuration or a setup someone built | yes | ULID |
 | A value an external protocol defines as a UUID | not ours to decide | UUID, by cast at the adapter |
 
 A UUID chosen because the answer is "no" states the reason beside it. "Nobody asked for the time yet" is not that reason.
 
-## Errors and exceptions
+## Exceptions
 
-An error or exception instance has a ULID, given when the instance is created.
+Errors are values, and code does not panic or unwrap. This section is about the cases where an exception is allowed.
 
-- **The log takes its time from the ULID.** When the error is logged, the timestamp of the log entry is the creation time in the ULID, not the time the logging call ran. An error that is created, carried up several layers and logged later is recorded at the moment it happened.
-- **A more specific error keeps the ULID of the one it came from.** When an error is converted into a more specific one, the derived error carries the base error's ULID and does not take a new one. It is the same event, described better, and every record of it has the same identifier and the same time.
-
-This holds where an exception is allowed at all. Errors are values (the errors-as-values rule), and code does not panic or unwrap; where a language or a boundary does raise an exception and the exception is logged, the two rules above apply to it.
+- **The log takes its time from the ULID.** When an allowed exception is logged, the timestamp in the log is based on the exception's ULID, which stamps the time it was created, not on the time the logging call ran.
+- **A more specific exception keeps the ULID of the one it came from.** When an exception is converted into a more specific exception, the derived one uses the ULID of the base and does not take a new one.
 
 ## What is not an identifier
 
