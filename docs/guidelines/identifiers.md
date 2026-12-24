@@ -46,6 +46,15 @@ A library has one identifier type. It does not depend on a ULID library and a UU
 
 A UUID chosen because the answer is "no" states the reason beside it. "Nobody asked for the time yet" is not that reason.
 
+## Errors and exceptions
+
+An error or exception instance has a ULID, given when the instance is created.
+
+- **The log takes its time from the ULID.** When the error is logged, the timestamp of the log entry is the creation time in the ULID, not the time the logging call ran. An error that is created, carried up several layers and logged later is recorded at the moment it happened.
+- **A more specific error keeps the ULID of the one it came from.** When an error is converted into a more specific one, the derived error carries the base error's ULID and does not take a new one. It is the same event, described better, and every record of it has the same identifier and the same time.
+
+This holds where an exception is allowed at all. Errors are values (the errors-as-values rule), and code does not panic or unwrap; where a language or a boundary does raise an exception and the exception is logged, the two rules above apply to it.
+
 ## What is not an identifier
 
 - A content hash is not an identifier, even when it is 128 bits and stored in the same kind of field. It is derived from content, not created at a time, and this rule does not apply to it.
