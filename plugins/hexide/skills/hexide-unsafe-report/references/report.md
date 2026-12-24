@@ -25,7 +25,7 @@ A repository can have several libraries, a library several interface versions, a
 
 Sites come from ast-grep's parse of the source: `unsafe` blocks, `unsafe fn`, `unsafe impl`, `unsafe trait`, `extern` blocks and inline assembly, in every crate of the workspace. Code under a `tests` module or a `tests/` folder is marked as test code.
 
-The C interface of a library is read from its interface modules: functions in `extern` blocks, and exports looked up by name (a field initialised by a call whose last argument is the export's name, with the field's function type as the signature; an `Option` field is an optional function).
+The C interface of a library is read from its interface modules: functions in `extern` blocks, and exports looked up by name (a field initialised by a call whose last argument is the export's name, with the field's function type, written out or as a type alias, as the signature; the name may be bytes with a closing zero; an `Option` field is an optional function).
 
 ## Flags
 
@@ -79,6 +79,7 @@ title = "Sample device library"
 spec = "The vendor's header sample.h, interface version 2.1"
 spec_version = "2.1"             # the version the declarations follow
 modules = ["src/ffi.rs"]         # where the interface is declared
+prefixes = ["sample_"]           # optional: only functions whose names start so, when a module declares two libraries
 wrapper = "Sample in src/ffi.rs" # the one place that calls the library
 approved = "the owner, 2026-01-15"   # empty until a person has approved the file
 

@@ -14,6 +14,7 @@ type FlushFn = unsafe extern "C" fn(*mut c_void) -> i32;
 /// A function that newer versions of the library export, looked up by name when it is loaded.
 pub struct Extras {
     flush: Option<FlushFn>,
+    sync: Option<unsafe extern "C" fn(*mut c_void, u32) -> i32>,
 }
 
 impl Extras {
@@ -21,12 +22,18 @@ impl Extras {
     pub fn load(find: impl Fn(&str) -> Option<FlushFn>) -> Self {
         Self {
             flush: find("sample_flush"),
+            sync: by_bytes(b"sample_sync\0"),
         }
     }
 
     pub fn has_flush(&self) -> bool {
-        self.flush.is_some()
+        self.flush.is_some() && self.sync.is_some()
     }
+}
+
+/// Stands for a lookup that takes the export's name as bytes with a closing zero.
+fn by_bytes<T>(_name: &[u8]) -> Option<T> {
+    None
 }
 
 /// An open handle of the library.

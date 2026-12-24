@@ -114,7 +114,8 @@ class UnsafeReport(unittest.TestCase):
     def test_the_interface_is_extracted_from_extern_blocks_and_lookups(self):
         (view,) = self.results["abi"]
         functions = {f["name"]: f for f in view["functions"]}
-        self.assertEqual(sorted(functions), ["sample_close", "sample_flush", "sample_open", "sample_read", "sample_reset"])
+        self.assertEqual(sorted(functions), ["sample_close", "sample_flush", "sample_open", "sample_read", "sample_reset", "sample_sync"])
+        self.assertEqual(functions["sample_sync"]["signature"], 'unsafe extern "C" fn(*mut c_void, u32) -> i32')
         self.assertEqual(functions["sample_flush"]["how"], "looked up by name")
         self.assertTrue(functions["sample_flush"]["optional"])
         self.assertIn("fn(*mut c_void) -> i32", functions["sample_flush"]["signature"])
@@ -128,7 +129,7 @@ class UnsafeReport(unittest.TestCase):
 
     def test_declarations_are_compared_with_the_binary(self):
         (binary,) = self.results["abi"][0]["binaries"]
-        self.assertEqual(binary["counts"], {"used": 3, "missing": 1, "absent": 1, "unused": 1})
+        self.assertEqual(binary["counts"], {"used": 3, "missing": 1, "absent": 2, "unused": 1})
         results = {r["name"]: r["result"] for r in binary["rows"]}
         self.assertEqual(results["sample_reset"], "declared but not exported")
         self.assertEqual(results["sample_flush"], "optional, absent")

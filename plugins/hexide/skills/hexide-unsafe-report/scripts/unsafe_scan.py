@@ -280,10 +280,10 @@ def scan_sites(repo, all_crates, modules):
 
 
 def last_string(text):
-    """The last string literal in `text`, without its quotes and a `b` prefix; None when there is none."""
+    """The last string literal in `text`, without its quotes and a closing `\\0`; None when there is none."""
     end = text.rfind('"')
     start = text.rfind('"', 0, end) if end > 0 else -1
-    return text[start + 1:end] if start >= 0 else None
+    return text[start + 1:end].removesuffix("\\0") if start >= 0 else None
 
 
 def scan_abi(repo, library):
@@ -312,9 +312,11 @@ def scan_abi(repo, library):
             kind = fields.get((m["file"], field.strip()), "")
             optional = kind.startswith("Option<")
             alias = kind.removeprefix("Option<").removesuffix(">") if optional else kind
-            functions.append({"name": symbol, "signature": aliases.get(alias, ""), "alias": alias,
+            signature = alias if "fn(" in alias else aliases.get(alias, "")
+            functions.append({"name": symbol, "signature": signature, "alias": alias,
                               "optional": optional, "how": "looked up by name", **where})
-    return sorted(functions, key=lambda f: f["name"])
+    prefixes = tuple(library.get("prefixes", []))
+    return sorted((f for f in functions if not prefixes or f["name"].startswith(prefixes)), key=lambda f: f["name"])
 
 
 def repo_name(repo):

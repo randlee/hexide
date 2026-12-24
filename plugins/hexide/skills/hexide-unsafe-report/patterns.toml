@@ -28,6 +28,12 @@ match = ["String::from_utf8_unchecked($$$A)", "std::str::from_utf8_unchecked($$$
 advice = "Use from_utf8 or from_utf8_lossy."
 
 [[pattern]]
+id = "read-unaligned"
+title = "unaligned read"
+match = ["$X.read_unaligned()", "std::ptr::read_unaligned($$$A)", "core::ptr::read_unaligned($$$A)", "ptr::read_unaligned($$$A)"]
+advice = "Copy a field of a packed struct by value (let v = self.field), and build a number from bytes with from_ne_bytes."
+
+[[pattern]]
 id = "set-len"
 title = "set_len"
 match = ["$X.set_len($$$A)"]
