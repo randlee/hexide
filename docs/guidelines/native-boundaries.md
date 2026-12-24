@@ -71,6 +71,7 @@ Where unsafe remains:
 | AddressSanitizer | Finds memory errors across the foreign boundary, on platforms that have it |
 | `bindgen` | Declarations generated from the header instead of typed by hand |
 | `cargo-geiger` | How much unsafe the dependencies bring |
+| `hexide-unsafe-report` (skill of the [Hexide plugin](../../plugins/hexide/skills/hexide-unsafe-report/SKILL.md)) | A report of every unsafe site per crate with its justification, and per external library its whole C interface, exact binaries, risks and mitigations |
 
 ## Third-party libraries
 

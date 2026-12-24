@@ -1,0 +1,44 @@
+---
+metadata:
+  name: summary-panel
+  description: "The totals of one repository: unsafe sites per crate, what is flagged, and the external libraries."
+required_variables:
+  - scan
+  - totals
+  - crates
+  - libraries
+---
+<section class="hx-panel {% if totals.flagged %}hx-flagged{% elif totals.warned %}hx-warned{% else %}hx-clear{% endif %}" id="summary">
+  <header>
+    <p class="hx-eyebrow">Summary</p>
+    <h2>{{ totals.sites }} unsafe sites in {{ totals.crates }} of {{ totals.all_crates }} crates</h2>
+  </header>
+  <p>{% if totals.flagged %}<span class="hx-flag">{{ totals.flagged }} flagged</span>{% else %}<span class="hx-ok">nothing flagged</span>{% endif %}
+  {% if totals.warned %}<span class="hx-warn">{{ totals.warned }} with warnings</span>{% endif %}
+  {{ totals.production }} in production code, {{ totals.test }} in test code. Repository <span class="hx-mono">{{ scan.repo }}</span> at <span class="hx-mono">{{ scan.revision }}</span>, version {{ scan.version }}.</p>
+  <table>
+    <thead><tr><th>Crate</th><th>Sites</th><th>Production</th><th>Test</th><th>Purposes</th><th>Flagged</th><th>Warnings</th></tr></thead>
+    <tbody>
+{% for c in crates %}
+      <tr><td><a href="#crate-{{ c.name }}">{{ c.name }}</a></td><td>{{ c.sites }}</td><td>{{ c.production }}</td><td>{{ c.test }}</td><td>{{ c.purposes }}</td><td>{% if c.flagged %}<span class="hx-flag">{{ c.flagged }}</span>{% else %}0{% endif %}</td><td>{% if c.warned %}<span class="hx-warn">{{ c.warned }}</span>{% else %}0{% endif %}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+  <p class="hx-small">A flag is a rule that is broken. A warning is unsafe code that has a safe form, or that its module's data marks to reduce or remove.</p>
+  <h3>External C libraries</h3>
+{% if libraries %}
+  <table>
+    <thead><tr><th>Library</th><th>Interface version</th><th>Functions declared</th><th>Binaries</th><th>Risks</th><th>Approved</th></tr></thead>
+    <tbody>
+{% for l in libraries %}
+      <tr><td><a href="{{ l.href }}">{{ l.title }}</a> <span class="hx-mono">({{ l.id }})</span></td><td>{{ l.spec_version }}</td><td>{{ l.functions }}</td><td>{{ l.binaries }}</td><td>{{ l.risks }}{% if l.open %} <span class="hx-flag">{{ l.open }} open</span>{% endif %}</td><td>{% if l.approved %}{{ l.approved }}{% else %}<span class="hx-flag">not approved</span>{% endif %}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="hx-small">No library is declared in <span class="hx-mono">.sc/hexide/unsafe/libraries/</span>.</p>
+{% endif %}
+{% if scan.outside_workspace %}
+  <p class="hx-small">Not reported: {{ scan.outside_workspace | length }} files with unsafe code that belong to no crate of the workspace.</p>
+{% endif %}
+</section>

@@ -1,0 +1,46 @@
+# Unsafe operations that usually have a safe form. The report warns on each one it finds inside an
+# unsafe site. `match` holds ast-grep patterns. A module accepts a pattern, with a reason, in the
+# repository's modules.toml.
+schema = "hexide-unsafe-patterns/1"
+
+[[pattern]]
+id = "zeroed"
+title = "zeroed value"
+match = ["std::mem::zeroed()", "mem::zeroed()", "core::mem::zeroed()", "zeroed()"]
+advice = "Build the value with Default, a constructor, or bytemuck::Zeroable::zeroed."
+
+[[pattern]]
+id = "transmute"
+title = "transmute"
+match = ["std::mem::transmute($$$A)", "mem::transmute($$$A)", "core::mem::transmute($$$A)", "transmute($$$A)"]
+advice = "Use a safe cast, From/TryFrom, to_ne_bytes/from_ne_bytes, or bytemuck/zerocopy."
+
+[[pattern]]
+id = "unchecked-access"
+title = "unchecked access"
+match = ["$X.get_unchecked($$$A)", "$X.get_unchecked_mut($$$A)", "$X.unwrap_unchecked()", "std::hint::unreachable_unchecked()"]
+advice = "Use indexing, get, an iterator or chunks_exact; measure before keeping the unchecked form."
+
+[[pattern]]
+id = "unchecked-text"
+title = "unchecked text"
+match = ["String::from_utf8_unchecked($$$A)", "std::str::from_utf8_unchecked($$$A)", "str::from_utf8_unchecked($$$A)"]
+advice = "Use from_utf8 or from_utf8_lossy."
+
+[[pattern]]
+id = "set-len"
+title = "set_len"
+match = ["$X.set_len($$$A)"]
+advice = "Create the buffer initialised (vec![0; n]) or use resize."
+
+[[pattern]]
+id = "libc-call"
+title = "libc call"
+match = ["libc::$F($$$A)"]
+advice = "Most libc calls have a safe wrapper in std, rustix, nix or sysinfo."
+
+[[pattern]]
+id = "static-mut"
+title = "static mut"
+match = ["static mut $N: $T = $V;"]
+advice = "Use OnceLock, an atomic or a Mutex."

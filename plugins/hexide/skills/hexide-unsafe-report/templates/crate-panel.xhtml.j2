@@ -1,0 +1,32 @@
+---
+metadata:
+  name: crate-panel
+  description: "Every unsafe site of one crate, with where it is, why it is allowed and what is missing."
+required_variables:
+  - crate
+  - sites
+---
+<section class="hx-panel {% if crate.flagged %}hx-flagged{% elif crate.warned %}hx-warned{% else %}hx-clear{% endif %}" id="crate-{{ crate.name }}">
+  <header>
+    <p class="hx-eyebrow">Crate · {{ crate.path }} · {{ crate.sites }} sites</p>
+    <h2 class="hx-mono">{{ crate.name }}</h2>
+  </header>
+{% for m in crate.modules %}
+  <p><b class="hx-mono">{{ m.path }}</b> · {{ m.purpose }}{% if m.library %} · library <span class="hx-mono">{{ m.library }}</span>{% endif %}<br />{{ m.reason }}{% if m.plan_note %}<br /><span class="hx-warn">to {{ m.plan }}</span> {{ m.plan_note }}{% endif %}</p>
+{% endfor %}
+  <table>
+    <thead><tr><th>Id</th><th>Kind</th><th>Where</th><th>Justification at the site</th><th>Flags and warnings</th></tr></thead>
+    <tbody>
+{% for s in sites %}
+      <tr id="{{ s.id }}">
+        <td>{{ s.id }}</td>
+        <td>{{ s.kind_title }}{% if s.in_test %} <span class="hx-note">test</span>{% endif %}</td>
+        <td class="hx-mono">{{ s.file }}:{{ s.line }}</td>
+        <td class="hx-wide">{% if s.safety %}{{ s.safety }}{% else %}<span class="hx-small">none</span>{% endif %}
+          <details><summary>code</summary><pre class="hx-code">{{ s.code }}</pre></details></td>
+        <td>{% for f in s.flags %}<span class="hx-flag">{{ f }}</span>{% endfor %}{% for w in s.warnings %}<span class="hx-warn" title="{{ w.advice }}">{{ w.text }}</span>{% endfor %}{% for a in s.accepted %}<span class="hx-note" title="{{ a.reason }}">{{ a.text }}: accepted</span>{% endfor %}{% for n in s.notes %}<span class="hx-note">{{ n }}</span>{% endfor %}</td>
+      </tr>
+{% endfor %}
+    </tbody>
+  </table>
+</section>

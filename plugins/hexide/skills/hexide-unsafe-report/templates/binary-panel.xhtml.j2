@@ -1,0 +1,27 @@
+---
+metadata:
+  name: binary-panel
+  description: "The exact identity of one native library file."
+required_variables:
+  - binary
+  - library
+---
+<section class="hx-panel hx-info" id="binary">
+  <header>
+    <p class="hx-eyebrow">Binary · {{ library.id }} · interface version {{ binary.spec_version }}</p>
+    <h2 class="hx-mono">{{ binary.file }} {{ binary.version }}</h2>
+  </header>
+  <table>
+    <tbody>
+      <tr><th>File version (version resource)</th><td>{% if binary.file_version %}{{ binary.file_version }}{% else %}none in the file{% endif %}</td></tr>
+      <tr><th>Product version (version resource)</th><td>{% if binary.product_version %}{{ binary.product_version }}{% else %}none in the file{% endif %}</td></tr>
+      <tr><th>Version the library reports</th><td>{% if binary.reported_version %}{{ binary.reported_version }} <span class="hx-small">({{ binary.reported_by }})</span>{% else %}not read{% endif %}</td></tr>
+      <tr><th>SHA-256</th><td class="hx-mono hx-break">{{ binary.sha256 }}</td></tr>
+      <tr><th>Size</th><td>{{ binary.size }} bytes</td></tr>
+      <tr><th>Format</th><td>{{ binary.format }}, {{ binary.machine }}</td></tr>
+{% for s in binary.string_rows %}
+      <tr><th>{{ s.key }}</th><td>{{ s.value }}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+</section>

@@ -1,0 +1,73 @@
+{
+ "schema": "hexide-unsafe-header/1",
+ "library": "sample",
+ "spec_version": "2.1",
+ "file": "sample.h",
+ "sha256": "0d27351d68842ec2b28d7890761643de1ec05a081ed752124ec69fd75f0e1f7b",
+ "functions": [
+  {
+   "name": "sample_close",
+   "type": "int32_t (void *)",
+   "parameters": [
+    {
+     "name": "handle",
+     "type": "void *"
+    }
+   ],
+   "line": 7
+  },
+  {
+   "name": "sample_open",
+   "type": "int32_t (const char *, void **)",
+   "parameters": [
+    {
+     "name": "name",
+     "type": "const char *"
+    },
+    {
+     "name": "handle",
+     "type": "void **"
+    }
+   ],
+   "line": 5
+  },
+  {
+   "name": "sample_read",
+   "type": "int32_t (void *, uint64_t, void *, size_t *)",
+   "parameters": [
+    {
+     "name": "handle",
+     "type": "void *"
+    },
+    {
+     "name": "address",
+     "type": "uint64_t"
+    },
+    {
+     "name": "buffer",
+     "type": "void *"
+    },
+    {
+     "name": "size",
+     "type": "size_t *"
+    }
+   ],
+   "line": 6
+  },
+  {
+   "name": "sample_version",
+   "type": "int32_t (char *, size_t *)",
+   "parameters": [
+    {
+     "name": "buffer",
+     "type": "char *"
+    },
+    {
+     "name": "size",
+     "type": "size_t *"
+    }
+   ],
+   "line": 8
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+---
+metadata:
+  name: binary-functions-panel
+  description: "Each function our code declares or the binary exports, and whether the two agree."
+required_variables:
+  - rows
+  - counts
+---
+<section class="hx-panel {% if counts.missing %}hx-flagged{% else %}hx-clear{% endif %}" id="exports">
+  <header>
+    <p class="hx-eyebrow">Declared against exported</p>
+    <h2>{{ counts.used }} used, {{ counts.missing }} declared but not exported, {{ counts.absent }} optional and absent, {{ counts.unused }} exported and not used</h2>
+  </header>
+  <table>
+    <thead><tr><th>Function</th><th>We declare it</th><th>The binary exports it</th><th>Result</th></tr></thead>
+    <tbody>
+{% for r in rows %}
+      <tr><td class="hx-mono">{{ r.name }}</td><td>{{ r.declared }}</td><td>{{ r.exported }}</td><td>{% if r.flag %}<span class="hx-flag">{{ r.result }}</span>{% else %}{{ r.result }}{% endif %}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+</section>

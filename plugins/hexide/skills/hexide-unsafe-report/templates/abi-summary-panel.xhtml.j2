@@ -1,0 +1,40 @@
+---
+metadata:
+  name: abi-summary-panel
+  description: "What one external C library interface is, at one interface version: where it is called from, its wrapper, its binaries and its header."
+required_variables:
+  - library
+  - view
+---
+<section class="hx-panel hx-info" id="interface">
+  <header>
+    <p class="hx-eyebrow">External C library · {{ library.id }} · interface version {{ view.spec_version }}</p>
+    <h2>{{ library.title }}</h2>
+  </header>
+{% if view.declared_for != view.spec_version %}
+  <p><span class="hx-flag">version differs</span> Our declarations follow version {{ view.declared_for }}; this page is for binaries that report version {{ view.spec_version }}.</p>
+{% endif %}
+  <table>
+    <tbody>
+      <tr><th>Specification</th><td>{{ library.spec }}</td></tr>
+      <tr><th>Interface modules</th><td class="hx-mono">{% for m in library.modules %}{{ m }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+      <tr><th>The one wrapper</th><td>{{ library.wrapper }}</td></tr>
+      <tr><th>Functions declared</th><td>{{ view.functions }} ({{ view.optional }} optional)</td></tr>
+      <tr><th>Header</th><td>{% if view.header %}<span class="hx-mono">{{ view.header.file }}</span>, SHA-256 <span class="hx-mono">{{ view.header.sha256 }}</span>, {{ view.header.functions | length }} functions{% else %}<span class="hx-flag">no header facts</span> The declarations are not checked against a header.{% endif %}</td></tr>
+      <tr><th>Data approved</th><td>{% if library.approved %}{{ library.approved }}{% else %}<span class="hx-flag">not approved</span> The risks and mitigations below are a draft.{% endif %}</td></tr>
+    </tbody>
+  </table>
+  <h3>Binaries of this interface version</h3>
+{% if view.binaries %}
+  <table>
+    <thead><tr><th>File</th><th>Version</th><th>SHA-256</th><th>Exports</th><th>Declared but not exported</th></tr></thead>
+    <tbody>
+{% for b in view.binaries %}
+      <tr><td><a href="{{ b.href }}">{{ b.file }}</a></td><td>{{ b.version }}</td><td class="hx-mono hx-break">{{ b.sha256 }}</td><td>{{ b.exports }}</td><td>{% if b.missing %}<span class="hx-flag">{{ b.missing }}</span>{% else %}0{% endif %}</td></tr>
+{% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="hx-small">No binary facts for this version.</p>
+{% endif %}
+</section>

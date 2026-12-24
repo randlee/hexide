@@ -1,0 +1,8 @@
+[package]
+name = "sample"
+version = "0.3.0"
+edition = "2021"
+publish = false
+
+# The sample is its own workspace, so that the repository around it does not claim it.
+[workspace]

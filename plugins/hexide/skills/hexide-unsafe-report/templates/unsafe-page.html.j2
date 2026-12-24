@@ -1,0 +1,50 @@
+---
+metadata:
+  name: unsafe-page
+  description: "A standalone HTML page holding the rendered XHTML panels of one unsafe report page."
+required_variables:
+  - page
+  - panels
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ page.title }}</title>
+<style>
+body{margin:0;background:#f4f6f8;color:#16202b;font:16px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1{margin:0;font-size:clamp(24px,5vw,34px)}h2{margin:0;font-size:20px}h3{margin:8px 0 0;font-size:16px}
+.hx-panel{background:#fff;border:1px solid #d5dbe2;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:8px;overflow-x:auto}
+.hx-flagged{border-left:4px solid #a32820}.hx-warned{border-left:4px solid #b26a00}.hx-clear{border-left:4px solid #14653c}.hx-info{border-left:4px solid #1d4aa8}
+.hx-eyebrow{margin:0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#4a5563;font-weight:600}
+.hx-mono,.hx-code{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.hx-code{margin:6px 0 0;padding:10px;background:#f4f6f8;border-radius:6px;overflow-x:auto;white-space:pre-wrap}
+.hx-small{font-size:13px;color:#3a4553}
+.hx-flag{display:inline-block;padding:0 8px;border-radius:10px;background:#fbe9e7;color:#8a1c14;font-size:12px;font-weight:600;margin-right:4px}
+.hx-warn{display:inline-block;padding:0 8px;border-radius:10px;background:#fff1d6;color:#7a4700;font-size:12px;font-weight:600;margin-right:4px}
+.hx-ok{display:inline-block;padding:0 8px;border-radius:10px;background:#e3f3ea;color:#0f5132;font-size:12px;font-weight:600}
+.hx-note{display:inline-block;padding:0 8px;border-radius:10px;background:#e8eefb;color:#1d3f8a;font-size:12px;font-weight:600}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #d5dbe2;padding:4px 10px;text-align:left;vertical-align:top}th{background:#f4f6f8;font-size:13px}
+nav{display:flex;flex-wrap:wrap;gap:6px}nav a{padding:4px 10px;border:1px solid #d5dbe2;border-radius:6px;background:#fff;text-decoration:none}
+.hx-wide{min-width:26em}.hx-break{overflow-wrap:anywhere}
+summary{cursor:pointer;color:#1d4aa8;font-size:13px}p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="hx-eyebrow">{{ page.eyebrow }} · Generated: {{ page.generated }}</p>
+<h1>{{ page.title }}</h1>
+<p class="hx-small hx-mono">{{ page.subtitle }}</p>
+<nav aria-label="Pages">{% for l in page.links %}<a href="{{ l.href }}">{{ l.text }}</a>{% endfor %}</nav>
+<nav aria-label="Panels">{% for p in panels %}<a href="#{{ p.anchor }}">{{ p.nav }}</a>{% endfor %}</nav>
+</header>
+{% for p in panels %}
+{{ p.html | safe }}
+{% endfor %}
+<p class="hx-small hx-mono">{{ page.foot }}</p>
+</main>
+</body>
+</html>
