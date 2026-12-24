@@ -32,7 +32,7 @@ The C interface of a library is read from its interface modules: functions in `e
 | Flag | Meaning |
 |---|---|
 | module not declared | The site is in production code and no entry of `modules.toml` covers its file |
-| no SAFETY comment | A block, `unsafe fn`, `unsafe impl` or `unsafe trait` in production code has no `SAFETY` comment above it or earlier in the same function. An `unsafe fn` of a trait impl is exempt: its contract is the trait's |
+| no SAFETY comment | A block, `unsafe fn`, `unsafe impl` or `unsafe trait` in production code has no `SAFETY` comment above it, above the statement that holds it, or earlier in the same function. An `unsafe fn` of a trait impl is exempt: its contract is the trait's |
 | signature not found | An export is looked up by name and the type of its field is not a function type alias in the interface modules |
 | not in the header | We declare a function the header does not |
 | parameter count differs | Our declaration and the header disagree on the number of parameters |
@@ -41,7 +41,7 @@ The C interface of a library is read from its interface modules: functions in `e
 | not approved | `approved` is empty in the library's data file |
 | open | A risk whose `status` is not `mitigated` |
 
-A comment that is not directly above its site is shown as a note with its distance, not as a flag. Types of parameters are shown side by side and are not compared.
+A comment that is neither directly above its site nor above the statement that holds it is shown as a note with its distance, not as a flag. Types of parameters are shown side by side and are not compared.
 
 ## Warnings
 

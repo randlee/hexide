@@ -36,6 +36,12 @@ fn by_bytes<T>(_name: &[u8]) -> Option<T> {
     None
 }
 
+fn logged(log: impl Fn(i32), call: impl FnOnce() -> i32) -> i32 {
+    let code = call();
+    log(code);
+    code
+}
+
 /// An open handle of the library.
 pub struct Sample(*mut c_void);
 
@@ -52,6 +58,26 @@ impl Sample {
         // SAFETY: the handle is open, and `out` is writable for `size` bytes.
         let code = unsafe { sample_read(self.0, address, out.as_mut_ptr().cast(), &mut size) };
         if code == 0 { Ok(size) } else { Err(code) }
+    }
+
+    /// Reads into `out` and reports what went wrong through `log`.
+    pub fn read_logged(&mut self, out: &mut [u8], log: impl Fn(i32)) -> usize {
+        let mut size = out.len();
+        // SAFETY: the handle is open, and `out` is writable for `size` bytes.
+        let code = logged(log, || unsafe {
+            sample_read(self.0, 0, out.as_mut_ptr().cast(), &mut size)
+        });
+        if code == 0 { size } else { 0 }
+    }
+
+    /// The same, with the comment one statement too early: the report notes it.
+    pub fn read_noted(&mut self, out: &mut [u8], log: impl Fn(i32)) -> usize {
+        // SAFETY: the handle is open, and `out` is writable for `size` bytes.
+        let mut size = out.len();
+        let code = logged(log, || unsafe {
+            sample_read(self.0, 0, out.as_mut_ptr().cast(), &mut size)
+        });
+        if code == 0 { size } else { 0 }
     }
 
     pub fn reset(&mut self) -> i32 {

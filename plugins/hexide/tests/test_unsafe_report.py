@@ -111,6 +111,13 @@ class UnsafeReport(unittest.TestCase):
         self.assertEqual([s["flags"] for s in in_test], [[]])
         self.assertEqual(self.results["totals"]["flagged"], 2)
 
+    def test_a_comment_above_the_statement_counts_and_one_further_up_is_a_note(self):
+        by_code = {s["line"]: s for s in self.sites("src/ffi.rs") if "sample_read(self.0, 0" in s["code"]}
+        first, second = (by_code[line] for line in sorted(by_code))
+        self.assertEqual((first["flags"], first["notes"]), ([], []))
+        self.assertEqual(second["flags"], [])
+        self.assertEqual(second["notes"], ["SAFETY comment is 2 lines above, in the same function"])
+
     def test_the_interface_is_extracted_from_extern_blocks_and_lookups(self):
         (view,) = self.results["abi"]
         functions = {f["name"]: f for f in view["functions"]}

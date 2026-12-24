@@ -47,6 +47,16 @@ id: inner_attribute
 language: rust
 rule: {kind: inner_attribute_item}
 ---
+id: statement
+language: rust
+rule:
+  any: [{kind: let_declaration}, {kind: expression_statement}]
+  has: {kind: unsafe_block, stopBy: end}
+---
+id: call
+language: rust
+rule: {kind: call_expression, has: {kind: unsafe_block, stopBy: end}}
+---
 id: asm
 language: rust
 rule:
@@ -150,6 +160,22 @@ def safety_near(lines, line, first):
     return "", 0
 
 
+def anchor(line, end, around, statements, calls, blocks, kind):
+    """The line a SAFETY comment may also stand above: the start of the smallest statement that holds
+    the site; without one, of the largest call in the same function that holds it. Inline assembly
+    takes the unsafe block it is in. `line` when there is none."""
+    def holding(ranges):
+        return [(a, b) for a, b in ranges if a <= line and end <= b and a >= around and (a, b) != (line, end)]
+    if kind == "asm":
+        found = holding(blocks)
+        return min(found, key=lambda r: r[1] - r[0])[0] if found else line
+    found = holding(statements)
+    if found:
+        return min(found, key=lambda r: r[1] - r[0])[0]
+    found = holding(calls)
+    return max(found, key=lambda r: r[1] - r[0])[0] if found else line
+
+
 def is_unsafe(rule, text):
     if rule in ("block", "extern_block", "asm"):
         return True
@@ -242,18 +268,30 @@ def scan_sites(repo, all_crates, modules):
     functions = [(m["file"], m["range"]["start"]["line"], m["range"]["end"]["line"]) for m in raw if m["ruleId"] == "function"]
     trait_impls = [(m["file"], m["range"]["start"]["line"], m["range"]["end"]["line"]) for m in raw
                    if m["ruleId"] == "impl" and "for" in m["text"].split("{", 1)[0].split()]
+    def ranges(rule):
+        found = {}
+        for m in raw:
+            if m["ruleId"] == rule:
+                found.setdefault(m["file"], []).append((m["range"]["start"]["line"], m["range"]["end"]["line"]))
+        return found
+
+    statements, calls, blocks = ranges("statement"), ranges("call"), ranges("block")
     files, sites, outside = {}, [], set()
     for m in raw:
         rule, path, line = m["ruleId"], m["file"], m["range"]["start"]["line"]
-        if rule in ("module", "inner_attribute") or not is_unsafe(rule, m["text"]):
+        if rule in ("module", "inner_attribute", "statement", "call") or not is_unsafe(rule, m["text"]):
             continue
         if crate_of(path, all_crates) is None:
             outside.add(path)
             continue
         if path not in files:
             files[path] = (repo / path).read_text(encoding="utf-8").splitlines()
-        comment = comment_above(files[path], line)
         around = max((a for f, a, b in functions if f == path and a < line <= b), default=line)
+        comment = comment_above(files[path], line)
+        if "SAFETY" not in comment.upper() and rule in ("block", "asm"):
+            start = anchor(line, m["range"]["end"]["line"], around if around < line else 0, statements.get(path, []),
+                           calls.get(path, []), blocks.get(path, []), rule)
+            comment = comment_above(files[path], start)
         safety, distance = (comment, 0) if "SAFETY" in comment.upper() else safety_near(files[path], line, around)
         in_test = "/tests/" in "/" + path or any(f == path and a <= line <= b for f, a, b in tests)
         module = module_of(path, modules)
