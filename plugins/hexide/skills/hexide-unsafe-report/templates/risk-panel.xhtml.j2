@@ -1,0 +1,19 @@
+---
+metadata:
+  name: risk-panel
+  description: "One risk area of an external C library, with the mitigation used and its evidence."
+required_variables:
+  - risk
+---
+<section class="hx-panel {% if risk.status == 'mitigated' %}hx-clear{% else %}hx-flagged{% endif %}" id="{{ risk.id }}">
+  <header>
+    <p class="hx-eyebrow">{{ risk.id }} · risk area · {{ risk.area }}</p>
+    <h2>{{ risk.risk }}</h2>
+  </header>
+  <p>{% if risk.status == 'mitigated' %}<span class="hx-ok">mitigated</span>{% else %}<span class="hx-flag">{{ risk.status }}</span>{% endif %}</p>
+  <p><b>Mitigation:</b> {% if risk.mitigation %}{{ risk.mitigation }}{% else %}none{% endif %}</p>
+  <p><b>Evidence:</b> <span class="hx-mono">{% if risk.evidence %}{{ risk.evidence }}{% else %}none{% endif %}</span></p>
+{% if risk.seen_in %}
+  <p><b>Seen in:</b> {{ risk.seen_in }}</p>
+{% endif %}
+</section>

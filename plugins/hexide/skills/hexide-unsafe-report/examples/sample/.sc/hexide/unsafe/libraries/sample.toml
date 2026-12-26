@@ -1,0 +1,26 @@
+# One external C library: what it is, where it is called from, its risks and the mitigations used.
+schema = "hexide-unsafe-library/1"
+id = "sample"
+title = "Sample device library"
+spec = "The vendor's header sample.h, interface version 2.1"
+spec_version = "2.1"
+modules = ["src/ffi.rs"]
+wrapper = "Sample in src/ffi.rs"
+approved = "the owner, 2026-01-15"
+
+[[risk]]
+id = "R1"
+area = "buffer convention"
+risk = "sample_read writes up to the size it is given, with no check of its own"
+mitigation = "The size passed is the length of the slice the buffer pointer comes from."
+evidence = "Sample::read in src/ffi.rs"
+status = "mitigated"
+
+[[risk]]
+id = "R2"
+area = "calling convention"
+risk = "Whether the library preserves the registers the convention says it preserves is not measured"
+mitigation = ""
+evidence = ""
+status = "open"
+seen_in = "sample.dll 2.1.0.7: not measured"
