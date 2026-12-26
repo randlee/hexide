@@ -1,0 +1,28 @@
+---
+metadata:
+  name: abi-functions-panel
+  description: "The whole C interface our code declares for one library: each function, its signature, where it is declared, and how it compares with the header and the binaries."
+required_variables:
+  - functions
+  - view
+---
+<section class="hx-panel {% if view.function_flags %}hx-flagged{% else %}hx-clear{% endif %}" id="functions">
+  <header>
+    <p class="hx-eyebrow">The C interface · {{ view.functions }} functions</p>
+    <h2>Functions</h2>
+  </header>
+  <table>
+    <thead><tr><th>Function</th><th>Declared signature</th><th>Declared at</th><th>Header</th><th>Flags</th></tr></thead>
+    <tbody>
+{% for f in functions %}
+      <tr>
+        <td class="hx-mono">{{ f.name }}{% if f.optional %} <span class="hx-note">optional</span>{% endif %}</td>
+        <td class="hx-mono hx-wide">{% if f.signature %}{{ f.signature }}{% else %}<span class="hx-small">not found</span>{% endif %}</td>
+        <td class="hx-mono">{{ f.file }}:{{ f.line }}<br /><span class="hx-small">{{ f.how }}</span></td>
+        <td class="hx-mono">{% if f.header %}{{ f.header }}{% else %}<span class="hx-small">-</span>{% endif %}</td>
+        <td>{% for x in f.flags %}<span class="hx-flag">{{ x }}</span>{% endfor %}</td>
+      </tr>
+{% endfor %}
+    </tbody>
+  </table>
+</section>

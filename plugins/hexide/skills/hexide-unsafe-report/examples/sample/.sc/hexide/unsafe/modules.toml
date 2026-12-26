@@ -1,0 +1,13 @@
+# Which modules may hold unsafe code, and why. Read by the unsafe report.
+schema = "hexide-unsafe-modules/1"
+
+[[module]]
+path = "src/ffi.rs"
+purpose = "interface"
+library = "sample"
+reason = "The C interface of the sample library, behind functions that return Result."
+
+[[module]]
+path = "src/pool.rs"
+purpose = "memory-primitive"
+reason = "A block of memory that a driver writes into through a raw pointer."
